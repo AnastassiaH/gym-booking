@@ -1,0 +1,171 @@
+// Заповнює базу тестовими даними. Запуск: npm run db:seed
+// Скрипт спочатку все очищає, тому його можна запускати скільки завгодно разів.
+import { config } from "dotenv";
+config({ path: ".env.local" });
+
+async function main() {
+  const { db } = await import("../src/db");
+  const s = await import("../src/db/schema");
+  const { addDays, todayInTimezone, zonedDateTime } = await import(
+    "../src/lib/time"
+  );
+
+  // Очищаємо таблиці (порядок важливий через зовнішні ключі)
+  await db.delete(s.bookings);
+  await db.delete(s.packages);
+  await db.delete(s.trainerClients);
+  await db.delete(s.workingHours);
+  await db.delete(s.trainerProfiles);
+  await db.delete(s.users);
+
+  /* ---------- Користувачі ---------- */
+  const id = () => crypto.randomUUID();
+  const [, olenaUser, andriiUser, maria, ihor, sofia] = await db
+    .insert(s.users)
+    .values([
+      { id: id(), name: "Анастасія Гурська", email: "nastyagurska@gmail.com", role: "super_admin" },
+      { id: id(), name: "Олена Коваль", email: "olena@example.com", role: "trainer" },
+      { id: id(), name: "Андрій Мельник", email: "andrii@example.com", role: "trainer" },
+      { id: id(), name: "Марія Шевченко", email: "maria@example.com", phone: "+380501112233" },
+      { id: id(), name: "Ігор Бондар", email: "ihor@example.com", phone: "+380671234567" },
+      { id: id(), name: "Софія Ткаченко", email: "sofia@example.com", phone: "+380931112244" },
+    ])
+    .returning();
+
+  /* ---------- Тренери ---------- */
+  const [olena, andrii] = await db
+    .insert(s.trainerProfiles)
+    .values([
+      {
+        userId: olenaUser.id,
+        slug: "olena",
+        specialization: "Функціональний тренінг",
+        slotDurationMinutes: 60,
+      },
+      {
+        userId: andriiUser.id,
+        slug: "andrii",
+        specialization: "Силові тренування",
+        slotDurationMinutes: 90,
+      },
+    ])
+    .returning();
+
+  await db.insert(s.workingHours).values([
+    ...[1, 2, 3, 4, 5].map((weekday) => ({
+      trainerId: olena.id,
+      weekday,
+      startTime: "09:00",
+      endTime: "18:00",
+    })),
+    ...[1, 3, 5].map((weekday) => ({
+      trainerId: andrii.id,
+      weekday,
+      startTime: "12:00",
+      endTime: "20:00",
+    })),
+    { trainerId: andrii.id, weekday: 6, startTime: "10:00", endTime: "14:00" },
+  ]);
+
+  /* ---------- Хто до кого ходить ---------- */
+  // Марія ходить до ОБОХ тренерів — один акаунт, два тренери
+  await db.insert(s.trainerClients).values([
+    { trainerId: olena.id, clientId: maria.id, note: "Ціль: підготовка до напівмарафону" },
+    { trainerId: olena.id, clientId: ihor.id },
+    { trainerId: olena.id, clientId: sofia.id, note: "Після травми коліна, без стрибків" },
+    { trainerId: andrii.id, clientId: maria.id },
+  ]);
+
+  /* ---------- Пакети ---------- */
+  const today = todayInTimezone();
+  const monthStart = `${today.slice(0, 7)}-01`; // перше число поточного місяця
+  const nextMonthStart = `${addDays(monthStart, 32).slice(0, 7)}-01`;
+  const monthEnd = addDays(nextMonthStart, -1); // останнє число поточного місяця
+
+  const [mariaOlenaPkg, sofiaPkg, mariaAndriiPkg] = await db
+    .insert(s.packages)
+    .values([
+      // Марія в Олени: 8 тренувань на цей місяць, оплачено
+      {
+        trainerId: olena.id,
+        clientId: maria.id,
+        kind: "with_expiry",
+        totalSessions: 8,
+        validFrom: monthStart,
+        validUntil: monthEnd,
+        priceUah: 4800,
+        isPaid: true,
+      },
+      // Софія в Олени: 12 тренувань на 2 місяці, ще не оплачено
+      {
+        trainerId: olena.id,
+        clientId: sofia.id,
+        kind: "with_expiry",
+        totalSessions: 12,
+        validFrom: addDays(today, -3),
+        validUntil: addDays(today, 57),
+        priceUah: 6600,
+        isPaid: false,
+      },
+      // Марія в Андрія: 10 тренувань без обмеження в часі
+      {
+        trainerId: andrii.id,
+        clientId: maria.id,
+        kind: "no_expiry",
+        totalSessions: 10,
+        validFrom: addDays(today, -20),
+        priceUah: 7000,
+        isPaid: true,
+      },
+    ])
+    .returning();
+  // Ігор платить за кожне тренування окремо — у нього немає пакета
+
+  /* ---------- Записи ---------- */
+  // at(-2, "10:00") = позавчора о 10:00 за Києвом
+  const at = (daysFromToday: number, time: string) =>
+    zonedDateTime(addDays(today, daysFromToday), time);
+  const olenaSlot = (days: number, time: string) => {
+    const startsAt = at(days, time);
+    return { startsAt, endsAt: new Date(startsAt.getTime() + 60 * 60_000) };
+  };
+  const andriiSlot = (days: number, time: string) => {
+    const startsAt = at(days, time);
+    return { startsAt, endsAt: new Date(startsAt.getTime() + 90 * 60_000) };
+  };
+
+  await db.insert(s.bookings).values([
+    // Марія в Олени: 3 відвідані, 1 скасоване, 2 заплановані
+    { trainerId: olena.id, clientId: maria.id, packageId: mariaOlenaPkg.id, ...olenaSlot(-6, "10:00") },
+    { trainerId: olena.id, clientId: maria.id, packageId: mariaOlenaPkg.id, ...olenaSlot(-4, "10:00") },
+    {
+      trainerId: olena.id,
+      clientId: maria.id,
+      packageId: mariaOlenaPkg.id,
+      status: "cancelled",
+      ...olenaSlot(-3, "11:00"),
+    },
+    { trainerId: olena.id, clientId: maria.id, packageId: mariaOlenaPkg.id, ...olenaSlot(-2, "10:00") },
+    { trainerId: olena.id, clientId: maria.id, packageId: mariaOlenaPkg.id, ...olenaSlot(1, "10:00") },
+    { trainerId: olena.id, clientId: maria.id, packageId: mariaOlenaPkg.id, ...olenaSlot(3, "10:00") },
+
+    // Ігор в Олени: разові тренування, без пакета
+    { trainerId: olena.id, clientId: ihor.id, ...olenaSlot(-5, "17:00") },
+    { trainerId: olena.id, clientId: ihor.id, ...olenaSlot(2, "17:00") },
+
+    // Софія в Олени: 1 відвідане, 1 заплановане
+    { trainerId: olena.id, clientId: sofia.id, packageId: sofiaPkg.id, ...olenaSlot(-1, "12:00") },
+    { trainerId: olena.id, clientId: sofia.id, packageId: sofiaPkg.id, ...olenaSlot(1, "12:00") },
+
+    // Марія в Андрія
+    { trainerId: andrii.id, clientId: maria.id, packageId: mariaAndriiPkg.id, ...andriiSlot(-4, "13:00") },
+    { trainerId: andrii.id, clientId: maria.id, packageId: mariaAndriiPkg.id, ...andriiSlot(2, "13:00") },
+  ]);
+
+  console.log("✅ Тестові дані додано");
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
