@@ -1,13 +1,115 @@
 # Gym Booking
 
-Сервіс онлайн-запису на тренування до тренера.
+A booking and client management tool for personal trainers.
 
-**Стек:** Next.js 16 · React 19 · TypeScript · Tailwind CSS · PostgreSQL (Neon) · Drizzle ORM
+Trainers manage their schedule, clients and training packages in one place. Clients book, reschedule and cancel sessions themselves and always see their training history and how many sessions are left in their package.
 
-## Локальний запуск
+> 🚧 **Work in progress.** The project is being built step by step. See the [roadmap](#roadmap) below.
 
-1. Встановіть залежності: `npm install`
-2. Скопіюйте `.env.example` у `.env.local` і вставте `DATABASE_URL` з Neon
-3. Створіть таблиці: `npm run db:push`
-4. Додайте тестові дані: `npm run db:seed`
-5. Запустіть: `npm run dev` і відкрийте http://localhost:3000
+**Live demo:** _coming soon_ · **Stack:** Next.js 16 · React 19 · TypeScript · PostgreSQL · Drizzle ORM · Tailwind CSS · Vercel
+
+---
+
+## Features
+
+### ✅ Done
+- **Trainer dashboard** with per-client statistics:
+  - sessions attended this month and in total
+  - upcoming sessions and the next session date
+  - active package: sessions left, expiry date, payment status
+- **Training packages**: with an expiry date, without an expiry date, or pay-per-session
+- **Many-to-many trainer ↔ client relationship**: one client account can train with several trainers
+- **Double-booking protection at the database level** (partial unique index on active bookings)
+- **Time zone–aware dates**: stored in UTC, displayed in the trainer's time zone (Europe/Kyiv)
+- **Automatic deployments** to Vercel on every push to `main`
+
+### 🛠 Roadmap
+- [ ] Authentication with Better Auth: Google sign-in and email + password, password reset
+- [ ] Roles: `super_admin`, `admin`, `trainer`, `client`, with server-side permission checks
+- [ ] Public trainer page with free slots and online booking
+- [ ] Rescheduling and cancellation
+- [ ] Client dashboard: history, upcoming sessions, remaining sessions in a package
+- [ ] CI with GitHub Actions: lint, type check and tests on every pull request
+- [ ] Admin panel
+
+---
+
+## Tech stack
+
+| Area | Technology |
+|---|---|
+| Framework | Next.js 16 (App Router, Server Components, Cache Components) |
+| Language | TypeScript (strict) |
+| UI | React 19, Tailwind CSS 4 |
+| Database | PostgreSQL on Neon (serverless) |
+| ORM | Drizzle ORM + drizzle-kit (schema, migrations, Drizzle Studio) |
+| Validation | Zod |
+| Hosting | Vercel |
+
+## Data model
+
+```
+user ──< trainer_profiles ──< working_hours
+  │            │
+  │            ├──< trainer_clients >── user (client)
+  │            ├──< packages ────────── user (client)
+  │            └──< bookings ────────── user (client)
+  │                    └── package (optional)
+```
+
+- **user** — every person in the system, with a role (`super_admin`, `admin`, `trainer`, `client`)
+- **trainer_profiles** — trainer settings: specialization, session length, public page slug, time zone
+- **trainer_clients** — who trains with whom (many-to-many)
+- **packages** — prepaid sessions; remaining = total − active bookings (cancellations are not deducted)
+- **bookings** — sessions; a partial unique index prevents two active bookings in the same slot
+
+Client statistics are calculated in a single SQL query using `GROUP BY` with `COUNT(*) FILTER (WHERE …)`, see [`src/lib/data.ts`](src/lib/data.ts).
+
+---
+
+## AI-assisted development
+
+This project is built together with an AI coding agent (Claude). The goal is to use AI as a tool while staying in full control of the code.
+
+**Project rules for the agent.** [`CLAUDE.md`](CLAUDE.md) describes the stack, folder structure, code conventions, business rules and security rules (for example: admin roles are never granted on sign-up, permissions are always checked on the server). The agent reads it before every task, so the generated code follows the project's conventions.
+
+**How I review agent code:**
+- I read every diff before committing
+- I run lint and type checks (`npm run lint`, `npm run typecheck`)
+- I test the feature locally and verify the data in Drizzle Studio
+- I ask the agent to explain any part I don't fully understand
+- I keep changes small so each one can be reviewed properly
+
+---
+
+## Getting started
+
+```bash
+# 1. Install dependencies
+npm install
+
+# 2. Add your database connection string
+cp .env.example .env.local   # then paste DATABASE_URL from Neon
+
+# 3. Create tables and add test data
+npm run db:push
+npm run db:seed
+
+# 4. Start the dev server
+npm run dev                  # http://localhost:3000
+```
+
+### Scripts
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start the dev server |
+| `npm run lint` / `npm run typecheck` | Code quality checks |
+| `npm run db:push` | Apply the schema to the database |
+| `npm run db:seed` | Fill the database with test data |
+| `npm run db:studio` | Browse the database in Drizzle Studio |
+| `npm run db:reset` | Drop all tables (development only) |
+
+---
+
+Built by [Anastasiia Hurska](https://www.linkedin.com/in/anastasiia-hurska-829332110/)
