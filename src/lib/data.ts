@@ -1,8 +1,9 @@
-import { and, asc, eq, getTableColumns, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, gte, lt, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { db } from "@/db";
-import { bookings, packages, trainerClients, trainerProfiles, users } from "@/db/schema";
-import { currentMonthRange, todayInTimezone } from "./time";
+import { bookings, packages, trainerClients, trainerProfiles, users, workingHours } from "@/db/schema";
+import { buildFreeSlots } from "./slots";
+import { addDays, currentMonthRange, todayInTimezone, zonedDateTime } from "./time";
 
 // Список тренерів для головної сторінки
 export async function getTrainers() {
@@ -128,3 +129,49 @@ export async function getTrainerDashboard(slug: string) {
 export type DashboardClient = NonNullable<
   Awaited<ReturnType<typeof getTrainerDashboard>>
 >["clients"][number];
+
+// Публічна сторінка тренера: профіль і вільні слоти на найближчі дні
+export const BOOKING_DAYS_AHEAD = 7;
+
+export async function getTrainerPublicPage(slug: string) {
+  await connection();
+
+  const [trainer] = await db
+    .select({ ...getTableColumns(trainerProfiles), name: users.name })
+    .from(trainerProfiles)
+    .innerJoin(users, eq(users.id, trainerProfiles.userId))
+    .where(eq(trainerProfiles.slug, slug));
+
+  if (!trainer) return null;
+
+  const today = todayInTimezone(trainer.timezone);
+  const rangeStart = zonedDateTime(today, "00:00", trainer.timezone);
+  const rangeEnd = zonedDateTime(addDays(today, BOOKING_DAYS_AHEAD), "00:00", trainer.timezone);
+
+  const [hours, busy] = await Promise.all([
+    db.select().from(workingHours).where(eq(workingHours.trainerId, trainer.id)),
+    // Лише активні записи в межах діапазону — скасовані слот не займають
+    db
+      .select({ startsAt: bookings.startsAt, endsAt: bookings.endsAt })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.trainerId, trainer.id),
+          eq(bookings.status, "booked"),
+          gte(bookings.startsAt, rangeStart),
+          lt(bookings.startsAt, rangeEnd),
+        ),
+      ),
+  ]);
+
+  const days = buildFreeSlots({
+    today,
+    days: BOOKING_DAYS_AHEAD,
+    durationMinutes: trainer.slotDurationMinutes,
+    workingHours: hours,
+    busy,
+    timeZone: trainer.timezone,
+  });
+
+  return { trainer, days };
+}

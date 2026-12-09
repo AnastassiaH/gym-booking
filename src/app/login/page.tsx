@@ -1,10 +1,14 @@
+import { Suspense } from "react";
 import { AuthForm } from "@/components/AuthForm";
 
-export default function LoginPage() {
+export default function Page() {
   return (
     <main className="mx-auto w-full max-w-sm px-6 py-16">
       <h1 className="mb-6 text-2xl font-bold">Вхід</h1>
-      <AuthForm mode="login" />
+      {/* Suspense потрібен, бо форма читає параметри адреси (useSearchParams) */}
+      <Suspense>
+        <AuthForm mode="login" />
+      </Suspense>
     </main>
   );
 }
