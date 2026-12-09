@@ -1,5 +1,7 @@
 # Gym Booking
 
+[![CI](https://github.com/AnastassiaH/gym-booking/actions/workflows/ci.yml/badge.svg)](https://github.com/AnastassiaH/gym-booking/actions/workflows/ci.yml)
+
 A booking and client management tool for personal trainers.
 
 Trainers manage their schedule, clients and training packages in one place. Clients book, reschedule and cancel sessions themselves and always see their training history and how many sessions are left in their package.
@@ -26,12 +28,13 @@ Trainers manage their schedule, clients and training packages in one place. Clie
 ### 🛠 Roadmap
 - [x] Authentication with Better Auth: email + password, sessions in HttpOnly cookies
 - [ ] Google sign-in and password reset
+- [ ] Package management and payments: trainer creates packages, client reports a payment, trainer confirms it
 - [x] Roles: `super_admin`, `admin`, `trainer`, `client`, with server-side permission checks (trainer sees only their own dashboard)
 - [x] Role selection on sign-up and trainer onboarding (profile, session length, working hours)
 - [x] Public trainer page with free slots for the next 7 days and online booking
 - [x] Rescheduling and cancellation (cancelled sessions are not deducted from a package)
 - [x] Client dashboard: upcoming sessions, remaining sessions in packages, history
-- [ ] CI with GitHub Actions: lint, type check and tests on every pull request
+- [x] CI with GitHub Actions: lint, type check and unit tests on every pull request
 - [ ] Admin panel
 
 ---
