@@ -22,6 +22,21 @@ export async function getTrainers() {
     .orderBy(asc(users.name));
 }
 
+// Тренери, до яких ходить клієнт (з таблиці trainer_clients)
+export async function getClientTrainers(clientId: string) {
+  return db
+    .select({
+      slug: trainerProfiles.slug,
+      name: users.name,
+      specialization: trainerProfiles.specialization,
+    })
+    .from(trainerClients)
+    .innerJoin(trainerProfiles, eq(trainerProfiles.id, trainerClients.trainerId))
+    .innerJoin(users, eq(users.id, trainerProfiles.userId))
+    .where(eq(trainerClients.clientId, clientId))
+    .orderBy(asc(users.name));
+}
+
 // Адреса кабінету тренера за id користувача (null, якщо це не тренер)
 export async function getTrainerSlugByUserId(userId: string) {
   const [row] = await db
