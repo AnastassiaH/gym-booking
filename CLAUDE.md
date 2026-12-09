@@ -45,7 +45,8 @@
 - PostgreSQL (Neon) + Drizzle ORM
 - Zod для валідації даних форм
 - Better Auth для авторизації (email/пароль; Google — наступний етап)
-- Деплой: Vercel; CI: GitHub Actions
+- Деплой: Vercel; CI: GitHub Actions (`.github/workflows/ci.yml`: lint, typecheck, test)
+- Тести: Vitest
 
 ## Структура
 - `src/app/` — сторінки та маршрути
@@ -80,10 +81,12 @@
 - Час зберігаємо в базі в UTC (`timestamptz`), показуємо користувачу в часовому поясі Europe/Kyiv.
 - Захист від подвійного запису забезпечує унікальний індекс у базі, а не лише перевірка в коді.
 - Тексти інтерфейсу українською, назви змінних і функцій англійською.
-- Після змін запускати `npm run lint` і `npm run typecheck`.
+- Після змін запускати `npm run lint`, `npm run typecheck` і `npm test` (те саме запускає CI на кожен PR).
+- Чисту логіку (без бази) покривати unit-тестами Vitest поруч з файлом: `slots.ts` → `slots.test.ts`.
 
 ## Команди
 - `npm run dev` — локальний запуск
+- `npm test` — unit-тести (Vitest), `npm run test:watch` — у режимі спостереження
 - `npm run db:push` — застосувати схему до бази
 - `npm run db:seed` — заповнити базу тестовими даними
 - `npm run db:studio` — переглянути базу в браузері

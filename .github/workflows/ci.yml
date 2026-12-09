@@ -1,0 +1,41 @@
+# CI: автоматичні перевірки на кожен pull request і на кожен push у main.
+# Якщо хоч один крок упаде — у PR з'явиться червоний хрестик.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Новий push у ту саму гілку скасовує попередній запуск — не витрачаємо хвилини даремно
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, typecheck, test
+    runs-on: ubuntu-latest # віртуальна машина від GitHub (раннер)
+    timeout-minutes: 10
+
+    steps:
+      - name: Завантажити код репозиторію
+        uses: actions/checkout@v4
+
+      - name: Встановити Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm # кешує завантажені пакети між запусками
+
+      - name: Встановити залежності
+        run: npm ci # точні версії з package-lock.json
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
