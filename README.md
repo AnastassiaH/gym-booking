@@ -27,6 +27,7 @@ Trainers manage their schedule, clients and training packages in one place. Clie
 - [x] Authentication with Better Auth: email + password, sessions in HttpOnly cookies
 - [ ] Google sign-in and password reset
 - [x] Roles: `super_admin`, `admin`, `trainer`, `client`, with server-side permission checks (trainer sees only their own dashboard)
+- [x] Role selection on sign-up and trainer onboarding (profile, session length, working hours)
 - [ ] Public trainer page with free slots and online booking
 - [ ] Rescheduling and cancellation
 - [ ] Client dashboard: history, upcoming sessions, remaining sessions in a package

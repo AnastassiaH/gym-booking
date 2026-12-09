@@ -28,8 +28,15 @@ async function Dashboard({ params }: { params: PageProps<"/dashboard/[slug]">["p
         клієнтів: {clients.length}
       </p>
 
+      {isOwner && (
+        <div className="mb-8 rounded-xl border border-emerald-500/40 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
+          Посилання для ваших клієнтів: <b>/t/{trainer.slug}</b>
+          <span className="block text-xs opacity-70">Сторінка запису з вільними слотами — наступний етап.</span>
+        </div>
+      )}
+
       {clients.length === 0 ? (
-        <p className="text-zinc-500">У вас ще немає клієнтів.</p>
+        <p className="text-zinc-500">У вас ще немає клієнтів. Надішліть посилання вище, щоб клієнти могли записатися.</p>
       ) : (
         <ul className="grid gap-4">
           {clients.map((client) => (
