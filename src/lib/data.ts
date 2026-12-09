@@ -1,9 +1,9 @@
-import { and, asc, eq, getTableColumns, gte, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, gte, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { db } from "@/db";
-import { bookings, packages, trainerClients, trainerProfiles, users, workingHours } from "@/db/schema";
-import { buildFreeSlots } from "./slots";
-import { addDays, currentMonthRange, todayInTimezone, zonedDateTime } from "./time";
+import { bookings, packages, trainerClients, trainerProfiles, users } from "@/db/schema";
+import { getTrainerFreeSlots } from "./availability";
+import { currentMonthRange, todayInTimezone } from "./time";
 
 // Список тренерів для головної сторінки
 export async function getTrainers() {
@@ -146,8 +146,6 @@ export type DashboardClient = NonNullable<
 >["clients"][number];
 
 // Публічна сторінка тренера: профіль і вільні слоти на найближчі дні
-export const BOOKING_DAYS_AHEAD = 7;
-
 export async function getTrainerPublicPage(slug: string) {
   await connection();
 
@@ -159,34 +157,104 @@ export async function getTrainerPublicPage(slug: string) {
 
   if (!trainer) return null;
 
-  const today = todayInTimezone(trainer.timezone);
-  const rangeStart = zonedDateTime(today, "00:00", trainer.timezone);
-  const rangeEnd = zonedDateTime(addDays(today, BOOKING_DAYS_AHEAD), "00:00", trainer.timezone);
-
-  const [hours, busy] = await Promise.all([
-    db.select().from(workingHours).where(eq(workingHours.trainerId, trainer.id)),
-    // Лише активні записи в межах діапазону — скасовані слот не займають
-    db
-      .select({ startsAt: bookings.startsAt, endsAt: bookings.endsAt })
-      .from(bookings)
-      .where(
-        and(
-          eq(bookings.trainerId, trainer.id),
-          eq(bookings.status, "booked"),
-          gte(bookings.startsAt, rangeStart),
-          lt(bookings.startsAt, rangeEnd),
-        ),
-      ),
-  ]);
-
-  const days = buildFreeSlots({
-    today,
-    days: BOOKING_DAYS_AHEAD,
-    durationMinutes: trainer.slotDurationMinutes,
-    workingHours: hours,
-    busy,
-    timeZone: trainer.timezone,
-  });
-
+  const days = await getTrainerFreeSlots(trainer);
   return { trainer, days };
+}
+
+// Кабінет клієнта. Кожна вкладка читає лише свої дані.
+const clientBookingFields = {
+  id: bookings.id,
+  startsAt: bookings.startsAt,
+  endsAt: bookings.endsAt,
+  status: bookings.status,
+  packageId: bookings.packageId,
+  trainerName: users.name,
+  trainerSlug: trainerProfiles.slug,
+  timezone: trainerProfiles.timezone,
+};
+
+function selectClientBookings() {
+  return db
+    .select(clientBookingFields)
+    .from(bookings)
+    .innerJoin(trainerProfiles, eq(trainerProfiles.id, bookings.trainerId))
+    .innerJoin(users, eq(users.id, trainerProfiles.userId))
+    .$dynamic();
+}
+
+// Найближчі активні тренування
+export async function getClientUpcoming(clientId: string) {
+  await connection();
+  return selectClientBookings()
+    .where(and(eq(bookings.clientId, clientId), eq(bookings.status, "booked"), gte(bookings.startsAt, new Date())))
+    .orderBy(asc(bookings.startsAt));
+}
+
+// Історія: усе, що вже минуло, плюс скасовані записи
+export async function getClientHistory(clientId: string) {
+  await connection();
+  const now = new Date().toISOString();
+  return selectClientBookings()
+    .where(
+      and(
+        eq(bookings.clientId, clientId),
+        sql`(${bookings.startsAt} < ${now}::timestamptz or ${bookings.status} = 'cancelled')`,
+      ),
+    )
+    .orderBy(desc(bookings.startsAt))
+    .limit(30);
+}
+
+// Активні пакети з залишком (скасовані записи не рахуються)
+export async function getClientPackages(clientId: string) {
+  await connection();
+  const rows = await db
+    .select({
+      ...getTableColumns(packages),
+      trainerName: users.name,
+      used: sql<number>`count(${bookings.id}) filter (where ${bookings.status} = 'booked')`.mapWith(Number),
+    })
+    .from(packages)
+    .innerJoin(trainerProfiles, eq(trainerProfiles.id, packages.trainerId))
+    .innerJoin(users, eq(users.id, trainerProfiles.userId))
+    .leftJoin(bookings, eq(bookings.packageId, packages.id))
+    .where(eq(packages.clientId, clientId))
+    .groupBy(packages.id, users.name);
+
+  const today = todayInTimezone();
+  return rows
+    .map((p) => ({ ...p, remaining: p.totalSessions - p.used }))
+    .filter((p) => p.remaining > 0 && (p.validUntil === null || p.validUntil >= today));
+}
+
+export type ClientBooking = Awaited<ReturnType<typeof getClientUpcoming>>[number];
+
+// Запис клієнта для перенесення: лише власний, активний і ще не минулий
+export async function getBookingForReschedule(bookingId: string, clientId: string) {
+  await connection();
+
+  const [row] = await db
+    .select({ booking: bookings, trainer: trainerProfiles, trainerName: users.name })
+    .from(bookings)
+    .innerJoin(trainerProfiles, eq(trainerProfiles.id, bookings.trainerId))
+    .innerJoin(users, eq(users.id, trainerProfiles.userId))
+    .where(
+      and(
+        eq(bookings.id, bookingId),
+        eq(bookings.clientId, clientId),
+        eq(bookings.status, "booked"),
+        gte(bookings.startsAt, new Date()),
+      ),
+    );
+
+  if (!row) return null;
+
+  // Поточний час клієнта не пропонуємо як "новий"
+  const currentIso = row.booking.startsAt.toISOString();
+  const days = (await getTrainerFreeSlots(row.trainer, { excludeBookingId: bookingId })).map((day) => ({
+    ...day,
+    slots: day.slots.filter((slot) => slot.startsAt !== currentIso),
+  }));
+
+  return { ...row, days };
 }

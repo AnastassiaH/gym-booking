@@ -2,15 +2,22 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { bookSlot, type BookingState } from "@/lib/actions/booking";
+import { rescheduleBooking } from "@/lib/actions/client-bookings";
 import type { DaySlots } from "@/lib/slots";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 type SlotPickerProps = {
   slug: string;
+  trainerName: string;
   days: DaySlots[];
   viewer: "guest" | "client" | "other"; // хто дивиться сторінку
+  // Якщо передано — режим перенесення цього запису замість нового запису
+  rescheduleBookingId?: string;
 };
+
+type SelectedSlot = { startsAt: string; label: string };
 
 const initialState: BookingState = { status: "idle", message: "" };
 
@@ -20,16 +27,32 @@ const formatDay = (date: string) =>
     new Date(`${date}T12:00:00Z`),
   );
 
-export function SlotPicker({ slug, days, viewer }: SlotPickerProps) {
+export function SlotPicker({ slug, trainerName, days, viewer, rescheduleBookingId }: SlotPickerProps) {
   const router = useRouter();
-  const [state, formAction, pending] = useActionState(bookSlot, initialState);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [selected, setSelected] = useState<SelectedSlot | null>(null);
+  // Той самий вибір слотів, але інша серверна дія
+  const [state, formAction, pending] = useActionState(
+    rescheduleBookingId ? rescheduleBooking : bookSlot,
+    initialState,
+  );
 
-  // Після успішного запису перечитуємо сторінку, щоб зайнятий слот зник
+  // Дія завершилась (успіх чи помилка) → закриваємо вікно; після успіху перечитуємо
+  // сторінку, щоб зайнятий слот зник. (Перенесення після успіху само переходить на /my.)
   useEffect(() => {
+    if (state === initialState) return;
+    dialogRef.current?.close();
     if (state.status === "success") router.refresh();
   }, [state, router]);
 
+  // Клік по слоту лише вибирає час і відкриває підтвердження — запис ще НЕ створюється
+  function openConfirm(slot: SelectedSlot) {
+    setSelected(slot);
+    dialogRef.current?.showModal();
+  }
+
   const canBook = viewer === "client";
+  const isReschedule = Boolean(rescheduleBookingId);
 
   return (
     <div className="space-y-6">
@@ -62,12 +85,18 @@ export function SlotPicker({ slug, days, viewer }: SlotPickerProps) {
           }`}
         >
           {state.message}
+          {state.status === "success" && !isReschedule && (
+            <>
+              {" "}
+              <Link href="/my" className="font-medium underline">
+                Мої тренування →
+              </Link>
+            </>
+          )}
         </p>
       )}
 
-      {/* Одна форма на всі слоти: кнопка, на яку натиснули, передає свій час (name/value) */}
-      <form action={formAction} className="space-y-5">
-        <input type="hidden" name="slug" value={slug} />
+      <div className="space-y-5">
         {days.length === 0 && <p className="text-zinc-500">Найближчим часом тренер не працює.</p>}
         {days.map((day) => (
           <section key={day.date}>
@@ -79,11 +108,14 @@ export function SlotPicker({ slug, days, viewer }: SlotPickerProps) {
                 {day.slots.map((slot) => (
                   <button
                     key={slot.startsAt}
-                    type="submit"
-                    name="startsAt"
-                    value={slot.startsAt}
+                    type="button"
                     disabled={!canBook || pending}
-                    className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm transition enabled:hover:border-emerald-500 enabled:hover:text-emerald-600 disabled:opacity-50 dark:border-zinc-700"
+                    onClick={() => openConfirm({ startsAt: slot.startsAt, label: `${formatDay(day.date)}, ${slot.time}` })}
+                    className={`rounded-lg border px-3 py-1.5 text-sm transition enabled:hover:border-emerald-500 enabled:hover:text-emerald-600 disabled:opacity-50 ${
+                      selected?.startsAt === slot.startsAt
+                        ? "border-emerald-500 text-emerald-600"
+                        : "border-zinc-300 dark:border-zinc-700"
+                    }`}
                   >
                     {slot.time}
                   </button>
@@ -92,7 +124,28 @@ export function SlotPicker({ slug, days, viewer }: SlotPickerProps) {
             )}
           </section>
         ))}
-      </form>
+      </div>
+
+      <ConfirmDialog
+        ref={dialogRef}
+        title={isReschedule ? "Перенести тренування?" : "Підтвердіть запис"}
+        action={formAction}
+        pending={pending}
+        confirmLabel={isReschedule ? "Перенести" : "Записатися"}
+        onClose={() => setSelected(null)}
+      >
+        {selected && (
+          <>
+            <input type="hidden" name="slug" value={slug} />
+            <input type="hidden" name="startsAt" value={selected.startsAt} />
+            {rescheduleBookingId && <input type="hidden" name="bookingId" value={rescheduleBookingId} />}
+            <p>
+              Тренер: <b>{trainerName}</b>
+            </p>
+            <p className="mt-1 text-xl font-bold capitalize text-zinc-900 dark:text-zinc-100">{selected.label}</p>
+          </>
+        )}
+      </ConfirmDialog>
     </div>
   );
 }

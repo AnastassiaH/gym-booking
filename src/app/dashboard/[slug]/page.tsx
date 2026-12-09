@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { BackLink } from "@/components/BackLink";
 import { ClientCard } from "@/components/ClientCard";
 import { getTrainerDashboard } from "@/lib/data";
 import { isAdmin, requireSession } from "@/lib/session";
@@ -53,15 +54,13 @@ async function Dashboard({ params }: { params: PageProps<"/dashboard/[slug]">["p
 
 export default function DashboardPage(props: PageProps<"/dashboard/[slug]">) {
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-12">
-      <Link href="/" className="text-sm text-zinc-500 hover:text-emerald-600">
-        ← На головну
-      </Link>
-      <div className="mt-4">
+    <>
+      <BackLink />
+      <main className="mx-auto w-full max-w-3xl px-6 pt-6 pb-12">
         <Suspense fallback={<p className="text-zinc-500">Завантаження кабінету…</p>}>
           <Dashboard params={props.params} />
         </Suspense>
-      </div>
-    </main>
+      </main>
+    </>
   );
 }

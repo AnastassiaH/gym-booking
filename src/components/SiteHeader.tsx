@@ -16,7 +16,7 @@ function Logo() {
 export function SiteHeaderFallback() {
   return (
     <header className="border-b border-zinc-200 dark:border-zinc-800">
-      <div className="mx-auto flex h-14 w-full max-w-3xl items-center px-6">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center px-6">
         <Logo />
       </div>
     </header>
@@ -31,7 +31,7 @@ export async function SiteHeader() {
 
   return (
     <header className="border-b border-zinc-200 dark:border-zinc-800">
-      <div className="mx-auto flex min-h-14 w-full max-w-3xl flex-wrap items-center justify-between gap-2 px-6 py-2">
+      <div className="mx-auto flex min-h-14 w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-6 py-2">
         <Logo />
 
         <nav aria-label="Головна навігація" className="flex flex-wrap items-center gap-1">
@@ -45,6 +45,7 @@ export async function SiteHeader() {
           {user && (
             <>
               <NavLink href="/">Головна</NavLink>
+              {user.role === "client" && <NavLink href="/my">Мої тренування</NavLink>}
               {trainerSlug && (
                 <>
                   <NavLink href={`/dashboard/${trainerSlug}`}>Мій кабінет</NavLink>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { createTrainerProfile, type OnboardingState } from "@/lib/actions/trainer";
 
@@ -92,13 +93,22 @@ export function TrainerOnboardingForm() {
 
       {state.error && <p className="text-sm text-red-600">{state.error}</p>}
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-lg bg-emerald-600 py-2 font-medium text-white transition hover:bg-emerald-700 disabled:opacity-60"
-      >
-        {pending ? "Зберігаємо…" : "Створити профіль тренера"}
-      </button>
+      <div className="flex flex-col gap-2 sm:flex-row-reverse">
+        <button
+          type="submit"
+          disabled={pending}
+          className="flex-1 rounded-lg bg-emerald-600 py-2 font-medium text-white transition hover:bg-emerald-700 disabled:opacity-60"
+        >
+          {pending ? "Зберігаємо…" : "Створити профіль тренера"}
+        </button>
+        {/* Передумали — нічого не зберігається, роль лишається "клієнт" */}
+        <Link
+          href="/"
+          className="rounded-lg border border-zinc-300 px-4 py-2 text-center text-sm leading-6 transition hover:border-zinc-400 dark:border-zinc-700"
+        >
+          Скасувати
+        </Link>
+      </div>
     </form>
   );
 }

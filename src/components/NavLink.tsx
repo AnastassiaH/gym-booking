@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 // Посилання в шапці, яке підсвічується, коли ми на відповідній сторінці
 export function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
   const pathname = usePathname();
-  const isActive = pathname === href;
+  // Активне і на вкладених сторінках (/my/history → "Мої тренування"), крім головної
+  const isActive = pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 
   return (
     <Link
