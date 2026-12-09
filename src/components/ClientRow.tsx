@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { DashboardClient } from "@/lib/trainer-dashboard";
 import { formatDateTime } from "@/lib/time";
+import { Avatar } from "./Avatar";
 
 // Компактна картка клієнта в списку — уся картка є посиланням на сторінку клієнта
 export function ClientRow({ client, slug, timezone }: { client: DashboardClient; slug: string; timezone: string }) {
@@ -12,6 +13,7 @@ export function ClientRow({ client, slug, timezone }: { client: DashboardClient;
         href={`/dashboard/${slug}/clients/${client.id}`}
         className="flex items-center gap-4 rounded-2xl border border-zinc-300 p-4 transition hover:border-emerald-500 dark:border-zinc-700"
       >
+        <Avatar name={client.name} image={client.image} size={44} />
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{client.name}</p>
           <p className="mt-1 text-sm text-zinc-500">

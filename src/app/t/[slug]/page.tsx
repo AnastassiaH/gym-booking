@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Avatar } from "@/components/Avatar";
 import { BackLink } from "@/components/BackLink";
 import { SlotPicker } from "@/components/SlotPicker";
 import { getTrainerPublicPage } from "@/lib/data";
@@ -18,10 +19,15 @@ async function TrainerPublicPage({ params }: { params: PageProps<"/t/[slug]">["p
 
   return (
     <>
-      <h1 className="text-3xl font-bold">{trainer.name}</h1>
-      <p className="mt-2 mb-8 text-zinc-500">
-        {trainer.specialization ? `${trainer.specialization} · ` : ""}тренування {trainer.slotDurationMinutes} хв
-      </p>
+      <header className="mb-8 flex items-center gap-4">
+        <Avatar name={trainer.name} image={trainer.image} size={72} />
+        <div>
+          <h1 className="text-3xl font-bold">{trainer.name}</h1>
+          <p className="mt-1 text-zinc-500">
+            {trainer.specialization ? `${trainer.specialization} · ` : ""}тренування {trainer.slotDurationMinutes} хв
+          </p>
+        </div>
+      </header>
 
       <h2 className="mb-4 text-xl font-semibold">Вільний час на найближчий тиждень</h2>
       <SlotPicker slug={trainer.slug} trainerName={trainer.name} days={days} viewer={viewer} />

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Avatar } from "@/components/Avatar";
 import { getClientTrainers } from "@/lib/data";
 import { requireRole } from "@/lib/session";
 
@@ -18,8 +19,13 @@ async function MyTrainers() {
         <ul className="grid gap-4 sm:grid-cols-2">
           {trainers.map((trainer) => (
             <li key={trainer.slug} className="rounded-2xl border border-zinc-300 p-5 dark:border-zinc-700">
-              <h2 className="text-lg font-semibold">{trainer.name}</h2>
-              {trainer.specialization && <p className="text-sm text-zinc-500">{trainer.specialization}</p>}
+              <div className="flex items-center gap-3">
+                <Avatar name={trainer.name} image={trainer.image} size={48} />
+                <div>
+                  <h2 className="text-lg font-semibold">{trainer.name}</h2>
+                  {trainer.specialization && <p className="text-sm text-zinc-500">{trainer.specialization}</p>}
+                </div>
+              </div>
               <Link
                 href={`/t/${trainer.slug}`}
                 className="mt-4 inline-block rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"

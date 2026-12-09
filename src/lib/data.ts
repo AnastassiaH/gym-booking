@@ -28,6 +28,7 @@ export async function getClientTrainers(clientId: string) {
     .select({
       slug: trainerProfiles.slug,
       name: users.name,
+      image: users.image,
       specialization: trainerProfiles.specialization,
     })
     .from(trainerClients)
@@ -51,7 +52,7 @@ export async function getTrainerPublicPage(slug: string) {
   await connection();
 
   const [trainer] = await db
-    .select({ ...getTableColumns(trainerProfiles), name: users.name })
+    .select({ ...getTableColumns(trainerProfiles), name: users.name, image: users.image })
     .from(trainerProfiles)
     .innerJoin(users, eq(users.id, trainerProfiles.userId))
     .where(eq(trainerProfiles.slug, slug));
@@ -70,6 +71,7 @@ const clientBookingFields = {
   status: bookings.status,
   packageId: bookings.packageId,
   trainerName: users.name,
+  trainerImage: users.image,
   trainerSlug: trainerProfiles.slug,
   timezone: trainerProfiles.timezone,
 };

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { TrainerBooking } from "@/lib/trainer-dashboard";
 import { formatDateTime, formatTime } from "@/lib/time";
+import { Avatar } from "./Avatar";
 
 type TrainerBookingRowProps = {
   booking: TrainerBooking;
@@ -22,7 +23,11 @@ export function TrainerBookingRow({ booking, timezone, slug, show, withClient = 
       </span>
 
       {withClient && (
-        <Link href={`/dashboard/${slug}/clients/${booking.clientId}`} className="font-medium hover:text-emerald-600 hover:underline">
+        <Link
+          href={`/dashboard/${slug}/clients/${booking.clientId}`}
+          className="flex items-center gap-2 font-medium hover:text-emerald-600 hover:underline"
+        >
+          <Avatar name={booking.clientName} image={booking.clientImage} size={24} />
           {booking.clientName}
         </Link>
       )}
