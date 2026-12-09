@@ -1,21 +1,14 @@
 "use server";
 
-import { and, count, eq, gte, isNull, lt, or } from "drizzle-orm";
+import { and, count, eq, gte, isNull, or } from "drizzle-orm";
 import { db } from "@/db";
-import { bookings, packages, trainerClients, trainerProfiles, workingHours } from "@/db/schema";
-import { BOOKING_DAYS_AHEAD } from "@/lib/data";
+import { bookings, packages, trainerClients, trainerProfiles } from "@/db/schema";
+import { isSlotAvailable } from "@/lib/availability";
+import { isUniqueViolation } from "@/lib/db-errors";
 import { getSession } from "@/lib/session";
-import { buildFreeSlots } from "@/lib/slots";
-import { addDays, formatDateTime, todayInTimezone, zonedDateTime } from "@/lib/time";
+import { formatDateTime, todayInTimezone } from "@/lib/time";
 
 export type BookingState = { status: "idle" | "success" | "error"; message: string };
-
-// Код помилки PostgreSQL "порушено унікальність" (спрацював унікальний індекс)
-const UNIQUE_VIOLATION = "23505";
-function isUniqueViolation(error: unknown) {
-  const e = error as { code?: string; cause?: { code?: string } };
-  return e?.code === UNIQUE_VIOLATION || e?.cause?.code === UNIQUE_VIOLATION;
-}
 
 export async function bookSlot(_prev: BookingState, formData: FormData): Promise<BookingState> {
   // 1. Хто записується? Записуватися можуть лише клієнти
@@ -36,35 +29,11 @@ export async function bookSlot(_prev: BookingState, formData: FormData): Promise
 
   // 3. Перевіряємо на СЕРВЕРІ, що цей слот справді існує і вільний.
   //    Дані з форми можна підробити, тому довіряти браузеру не можна.
+  if (!(await isSlotAvailable(trainer, startsAt))) {
+    return { status: "error", message: "Цей час уже недоступний. Оберіть інший" };
+  }
+
   const today = todayInTimezone(trainer.timezone);
-  const rangeStart = zonedDateTime(today, "00:00", trainer.timezone);
-  const rangeEnd = zonedDateTime(addDays(today, BOOKING_DAYS_AHEAD), "00:00", trainer.timezone);
-
-  const [hours, busy] = await Promise.all([
-    db.select().from(workingHours).where(eq(workingHours.trainerId, trainer.id)),
-    db
-      .select({ startsAt: bookings.startsAt, endsAt: bookings.endsAt })
-      .from(bookings)
-      .where(
-        and(
-          eq(bookings.trainerId, trainer.id),
-          eq(bookings.status, "booked"),
-          gte(bookings.startsAt, rangeStart),
-          lt(bookings.startsAt, rangeEnd),
-        ),
-      ),
-  ]);
-
-  const isFree = buildFreeSlots({
-    today,
-    days: BOOKING_DAYS_AHEAD,
-    durationMinutes: trainer.slotDurationMinutes,
-    workingHours: hours,
-    busy,
-    timeZone: trainer.timezone,
-  }).some((day) => day.slots.some((s) => s.startsAt === startsAt.toISOString()));
-
-  if (!isFree) return { status: "error", message: "Цей час уже недоступний. Оберіть інший" };
 
   // 4. Активний пакет клієнта в цього тренера (якщо є) — з нього спишеться тренування
   const activePackages = await db

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BackLink } from "@/components/BackLink";
 import { SlotPicker } from "@/components/SlotPicker";
 import { getTrainerPublicPage } from "@/lib/data";
 import { getSession } from "@/lib/session";
@@ -23,17 +24,20 @@ async function TrainerPublicPage({ params }: { params: PageProps<"/t/[slug]">["p
       </p>
 
       <h2 className="mb-4 text-xl font-semibold">Вільний час на найближчий тиждень</h2>
-      <SlotPicker slug={trainer.slug} days={days} viewer={viewer} />
+      <SlotPicker slug={trainer.slug} trainerName={trainer.name} days={days} viewer={viewer} />
     </>
   );
 }
 
 export default function Page(props: PageProps<"/t/[slug]">) {
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-12">
-      <Suspense fallback={<p className="text-zinc-500">Завантаження розкладу…</p>}>
-        <TrainerPublicPage params={props.params} />
-      </Suspense>
-    </main>
+    <>
+      <BackLink />
+      <main className="mx-auto w-full max-w-3xl px-6 pt-6 pb-12">
+        <Suspense fallback={<p className="text-zinc-500">Завантаження розкладу…</p>}>
+          <TrainerPublicPage params={props.params} />
+        </Suspense>
+      </main>
+    </>
   );
 }
