@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { SignOutButton } from "@/components/SignOutButton";
 import { getTrainerSlugByUserId, getTrainers } from "@/lib/data";
 import { getSession, isAdmin } from "@/lib/session";
 
@@ -64,7 +63,6 @@ async function HomeContent() {
             {user.email} · {ROLE_LABELS[user.role] ?? user.role}
           </p>
         </div>
-        <SignOutButton />
       </div>
 
       {trainerSlug && (

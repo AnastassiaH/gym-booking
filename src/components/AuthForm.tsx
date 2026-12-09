@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 
@@ -16,6 +16,12 @@ const inputClass =
 // (поля, помилка, завантаження) і обробник відправки.
 export function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  // Куди повернути після входу (наприклад, на сторінку тренера).
+  // Дозволяємо лише внутрішні адреси, щоб не можна було перенаправити
+  // користувача на чужий сайт (open redirect).
+  const nextParam = searchParams.get("next");
+  const next = nextParam?.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/";
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -49,7 +55,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
     // Тренер після реєстрації заповнює анкету. Сама роль "trainer"
     // встановлюється на сервері лише після збереження анкети.
-    router.push(!isLogin && role === "trainer" ? "/onboarding" : "/");
+    router.push(!isLogin && role === "trainer" ? "/onboarding" : next);
     router.refresh(); // перечитати серверні компоненти вже з новою сесією
   }
 
@@ -134,7 +140,10 @@ export function AuthForm({ mode }: AuthFormProps) {
 
       <p className="text-center text-sm text-zinc-500">
         {isLogin ? "Ще немає акаунта? " : "Вже маєте акаунт? "}
-        <Link href={isLogin ? "/register" : "/login"} className="text-emerald-600 hover:underline">
+        <Link
+          href={`${isLogin ? "/register" : "/login"}${next !== "/" ? `?next=${next}` : ""}`}
+          className="text-emerald-600 hover:underline"
+        >
           {isLogin ? "Зареєструватися" : "Увійти"}
         </Link>
       </p>
