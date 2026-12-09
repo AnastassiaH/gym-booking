@@ -3,21 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const TABS = [
-  { href: "/my", label: "Найближчі" },
-  { href: "/my/packages", label: "Пакети" },
-  { href: "/my/history", label: "Історія" },
-];
+export type Tab = { href: string; label: string };
 
-// Вкладки кабінету клієнта. Це навігація між сторінками (звичайні посилання),
-// тому <nav> + aria-current, а не ARIA role="tablist" — той для перемикання панелей на одній сторінці.
-export function MyTabs() {
+// Вкладки-посилання (кабінет клієнта і кабінет тренера).
+// Це навігація між сторінками, тому <nav> + aria-current, а не ARIA role="tablist" —
+// той для перемикання панелей на одній сторінці.
+export function TabNav({ tabs, label }: { tabs: Tab[]; label: string }) {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Розділи кабінету" className="mb-8 border-b border-zinc-200 dark:border-zinc-800">
+    <nav aria-label={label} className="mb-8 border-b border-zinc-200 dark:border-zinc-800">
       <ul className="-mb-px flex gap-1 overflow-x-auto">
-        {TABS.map((tab) => {
+        {tabs.map((tab) => {
           const isActive = pathname === tab.href;
           return (
             <li key={tab.href}>

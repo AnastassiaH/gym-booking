@@ -16,7 +16,7 @@ async function OnboardingGuard() {
 export default function OnboardingPage() {
   return (
     <>
-      <BackLink />
+      <BackLink>Назад</BackLink>
       <main className="mx-auto w-full max-w-xl px-6 pt-6 pb-12">
         <h1 className="text-2xl font-bold">Профіль тренера</h1>
         <p className="mt-2 mb-8 text-zinc-500">

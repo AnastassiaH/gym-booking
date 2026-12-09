@@ -1,0 +1,39 @@
+import { Suspense } from "react";
+import { TabNav } from "@/components/TabNav";
+import { requireTrainerAccess } from "@/lib/trainer-dashboard";
+
+// Заголовок кабінету і вкладки. Права перевіряє і layout, і кожна сторінка:
+// layout не перевиконується при переході між вкладками, тож лише на нього покладатися не можна.
+async function DashboardHeader({ params }: { params: LayoutProps<"/dashboard/[slug]">["params"] }) {
+  const { slug } = await params;
+  const { trainer } = await requireTrainerAccess(slug);
+  const base = `/dashboard/${slug}`;
+
+  return (
+    <>
+      <h1 className="text-3xl font-bold">Кабінет: {trainer.name}</h1>
+      <p className="mt-2 mb-6 text-zinc-500">
+        {trainer.specialization ? `${trainer.specialization} · ` : ""}тренування {trainer.slotDurationMinutes} хв
+      </p>
+      <TabNav
+        label="Розділи кабінету"
+        tabs={[
+          { href: base, label: "Розклад" },
+          { href: `${base}/clients`, label: "Клієнти" },
+          { href: `${base}/history`, label: "Історія" },
+        ]}
+      />
+    </>
+  );
+}
+
+export default function DashboardLayout({ children, params }: LayoutProps<"/dashboard/[slug]">) {
+  return (
+    <main className="mx-auto w-full max-w-3xl px-6 py-12">
+      <Suspense fallback={<h1 className="mb-6 text-3xl font-bold">Кабінет</h1>}>
+        <DashboardHeader params={params} />
+      </Suspense>
+      {children}
+    </main>
+  );
+}
