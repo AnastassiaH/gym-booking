@@ -1,17 +1,19 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { getTrainers } from "@/lib/data";
+import { SignOutButton } from "@/components/SignOutButton";
+import { getTrainerSlugByUserId, getTrainers } from "@/lib/data";
+import { getSession, isAdmin } from "@/lib/session";
 
+const ROLE_LABELS: Record<string, string> = {
+  super_admin: "Супер-адмін",
+  admin: "Адмін",
+  trainer: "Тренер",
+  client: "Клієнт",
+};
+
+// Список усіх тренерів — бачать лише адміни
 async function TrainersList() {
   const trainers = await getTrainers();
-
-  if (trainers.length === 0) {
-    return (
-      <p className="text-zinc-500">
-        Тренерів ще немає. Запустіть <code>npm run db:seed</code>, щоб додати тестові дані.
-      </p>
-    );
-  }
 
   return (
     <ul className="grid gap-4 sm:grid-cols-2">
@@ -33,16 +35,64 @@ async function TrainersList() {
   );
 }
 
+async function HomeContent() {
+  const session = await getSession();
+
+  // Гість: пропонуємо увійти або зареєструватися
+  if (!session) {
+    return (
+      <div className="flex gap-3">
+        <Link href="/login" className="rounded-lg bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700">
+          Увійти
+        </Link>
+        <Link href="/register" className="rounded-lg border border-zinc-300 px-4 py-2 font-medium hover:border-emerald-500 dark:border-zinc-700">
+          Зареєструватися
+        </Link>
+      </div>
+    );
+  }
+
+  const { user } = session;
+  const trainerSlug = user.role === "trainer" ? await getTrainerSlugByUserId(user.id) : null;
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-300 p-5 dark:border-zinc-700">
+        <div>
+          <p className="text-lg font-semibold">Вітаємо, {user.name}!</p>
+          <p className="text-sm text-zinc-500">
+            {user.email} · {ROLE_LABELS[user.role] ?? user.role}
+          </p>
+        </div>
+        <SignOutButton />
+      </div>
+
+      {trainerSlug && (
+        <Link href={`/dashboard/${trainerSlug}`} className="inline-block rounded-lg bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700">
+          Перейти до мого кабінету →
+        </Link>
+      )}
+
+      {user.role === "client" && (
+        <p className="text-zinc-500">Незабаром тут з&apos;являться ваші записи та залишок тренувань.</p>
+      )}
+
+      {isAdmin(user.role) && (
+        <section>
+          <h2 className="mb-4 text-xl font-semibold">Усі тренери</h2>
+          <TrainersList />
+        </section>
+      )}
+    </div>
+  );
+}
+
 export default function Home() {
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-12">
-      <h1 className="text-3xl font-bold">Gym Booking</h1>
-      <p className="mt-2 mb-8 text-zinc-500">
-        Демо-режим: поки немає авторизації, можна відкрити кабінет будь-якого тренера.
-      </p>
-
-      <Suspense fallback={<p className="text-zinc-500">Завантаження тренерів…</p>}>
-        <TrainersList />
+      <h1 className="mb-8 text-3xl font-bold">Gym Booking</h1>
+      <Suspense fallback={<p className="text-zinc-500">Завантаження…</p>}>
+        <HomeContent />
       </Suspense>
     </main>
   );

@@ -21,6 +21,15 @@ export async function getTrainers() {
     .orderBy(asc(users.name));
 }
 
+// Адреса кабінету тренера за id користувача (null, якщо це не тренер)
+export async function getTrainerSlugByUserId(userId: string) {
+  const [row] = await db
+    .select({ slug: trainerProfiles.slug })
+    .from(trainerProfiles)
+    .where(eq(trainerProfiles.userId, userId));
+  return row?.slug ?? null;
+}
+
 // Усе, що бачить тренер у своєму кабінеті: клієнти, їхня статистика та пакети
 export async function getTrainerDashboard(slug: string) {
   await connection();

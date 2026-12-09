@@ -15,6 +15,14 @@
 - Роль admin/super_admin НІКОЛИ не видається під час реєстрації, лише вручну.
 - Права перевіряються на сервері в кожній дії, а не лише приховуванням кнопок в UI.
 
+## Авторизація
+- Конфігурація: `src/lib/auth.ts` (лише сервер), клієнт: `src/lib/auth-client.ts`.
+- Ендпоінти Better Auth: `src/app/api/auth/[...all]/route.ts`.
+- Сесію на сервері отримуємо через `getSession` / `requireSession` / `requireRole` з `src/lib/session.ts`.
+  Ці функції читають headers(), тож компоненти з ними мають бути в `<Suspense>`.
+- Роль (`role`) не можна передати під час реєстрації (`input: false`): нові користувачі — `client`.
+- Доступ до кабінету тренера: власник або admin/super_admin.
+
 ## Бізнес-правила
 - Оплата: разове тренування (запис без пакета), пакет на N тренувань з терміном дії
   (`with_expiry`) або без терміну (`no_expiry`).
@@ -27,7 +35,7 @@
 - Tailwind CSS 4
 - PostgreSQL (Neon) + Drizzle ORM
 - Zod для валідації даних форм
-- Better Auth для авторизації (Google + email/пароль) — наступний етап
+- Better Auth для авторизації (email/пароль; Google — наступний етап)
 - Деплой: Vercel; CI: GitHub Actions
 
 ## Структура

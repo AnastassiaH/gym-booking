@@ -6,11 +6,15 @@ config({ path: ".env.local" });
 async function main() {
   const { db } = await import("../src/db");
   const s = await import("../src/db/schema");
+  const { hashPassword } = await import("better-auth/crypto");
   const { addDays, todayInTimezone, zonedDateTime } = await import(
     "../src/lib/time"
   );
 
   // Очищаємо таблиці (порядок важливий через зовнішні ключі)
+  await db.delete(s.sessions);
+  await db.delete(s.accounts);
+  await db.delete(s.verifications);
   await db.delete(s.bookings);
   await db.delete(s.packages);
   await db.delete(s.trainerClients);
@@ -20,7 +24,7 @@ async function main() {
 
   /* ---------- Користувачі ---------- */
   const id = () => crypto.randomUUID();
-  const [, olenaUser, andriiUser, maria, ihor, sofia] = await db
+  const [admin, olenaUser, andriiUser, maria, ihor, sofia] = await db
     .insert(s.users)
     .values([
       { id: id(), name: "Анастасія Гурська", email: "nastyagurska@gmail.com", role: "super_admin" },
@@ -31,6 +35,32 @@ async function main() {
       { id: id(), name: "Софія Ткаченко", email: "sofia@example.com", phone: "+380931112244" },
     ])
     .returning();
+
+  /* ---------- Паролі (таблиця account) ---------- */
+  // У базі зберігається лише ХЕШ пароля. Для тестових тренерів і клієнтів
+  // пароль однаковий: DEMO_PASSWORD.
+  const DEMO_PASSWORD = "Demo12345!";
+  const demoHash = await hashPassword(DEMO_PASSWORD);
+  const credential = (userId: string, password: string) => ({
+    id: id(),
+    userId,
+    accountId: userId,
+    providerId: "credential",
+    password,
+  });
+
+  await db.insert(s.accounts).values(
+    [olenaUser, andriiUser, maria, ihor, sofia].map((u) => credential(u.id, demoHash)),
+  );
+
+  // Пароль супер-адміна НЕ зберігаємо в коді: сайт публічний, а база спільна.
+  // Задайте SEED_ADMIN_PASSWORD у .env.local, щоб мати змогу увійти як адмін.
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  if (adminPassword) {
+    await db.insert(s.accounts).values(credential(admin.id, await hashPassword(adminPassword)));
+  } else {
+    console.log("ℹ️  SEED_ADMIN_PASSWORD не задано — вхід для супер-адміна не створено");
+  }
 
   /* ---------- Тренери ---------- */
   const [olena, andrii] = await db
@@ -163,6 +193,7 @@ async function main() {
   ]);
 
   console.log("✅ Тестові дані додано");
+  console.log(`🔑 Тестовий вхід: olena@example.com / ${DEMO_PASSWORD} (тренер), maria@example.com / ${DEMO_PASSWORD} (клієнт)`);
 }
 
 main().catch((error) => {

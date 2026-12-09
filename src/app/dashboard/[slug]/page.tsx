@@ -1,18 +1,24 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ClientCard } from "@/components/ClientCard";
 import { getTrainerDashboard } from "@/lib/data";
+import { isAdmin, requireSession } from "@/lib/session";
 
-// Кабінет тренера. Поки без авторизації — у демо-режимі доступний за адресою
-// /dashboard/olena. Після підключення входу тренер бачитиме лише свій кабінет.
+// Кабінет тренера: бачить лише сам тренер і адміни.
+// Перевірка прав — на сервері, а не лише прихованими кнопками.
 async function Dashboard({ params }: { params: PageProps<"/dashboard/[slug]">["params"] }) {
+  const session = await requireSession(); // не увійшов → на /login
   const { slug } = await params;
   const data = await getTrainerDashboard(slug);
 
   if (!data) notFound();
 
   const { trainer, clients } = data;
+
+  // Чужий кабінет можуть відкрити лише адміни
+  const isOwner = trainer.userId === session.user.id;
+  if (!isOwner && !isAdmin(session.user.role)) redirect("/");
 
   return (
     <>
@@ -39,7 +45,7 @@ export default function DashboardPage(props: PageProps<"/dashboard/[slug]">) {
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-12">
       <Link href="/" className="text-sm text-zinc-500 hover:text-emerald-600">
-        ← Усі тренери
+        ← На головну
       </Link>
       <div className="mt-4">
         <Suspense fallback={<p className="text-zinc-500">Завантаження кабінету…</p>}>

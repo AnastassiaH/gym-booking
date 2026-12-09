@@ -24,8 +24,9 @@ Trainers manage their schedule, clients and training packages in one place. Clie
 - **Automatic deployments** to Vercel on every push to `main`
 
 ### 🛠 Roadmap
-- [ ] Authentication with Better Auth: Google sign-in and email + password, password reset
-- [ ] Roles: `super_admin`, `admin`, `trainer`, `client`, with server-side permission checks
+- [x] Authentication with Better Auth: email + password, sessions in HttpOnly cookies
+- [ ] Google sign-in and password reset
+- [x] Roles: `super_admin`, `admin`, `trainer`, `client`, with server-side permission checks (trainer sees only their own dashboard)
 - [ ] Public trainer page with free slots and online booking
 - [ ] Rescheduling and cancellation
 - [ ] Client dashboard: history, upcoming sessions, remaining sessions in a package
