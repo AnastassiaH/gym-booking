@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getTrainerSlugByUserId } from "@/lib/data";
 import { getSession, isAdmin } from "@/lib/session";
+import { Avatar } from "./Avatar";
 import { NavLink } from "./NavLink";
 import { SignOutButton } from "./SignOutButton";
 
@@ -58,18 +59,17 @@ export async function SiteHeader() {
                   <NavLink href={`/t/${trainerSlug}`}>Моя сторінка запису</NavLink>
                 </>
               )}
-              {user.role === "trainer" && !trainerSlug && <NavLink href="/onboarding">Заповнити профіль</NavLink>}
-              {/* Блок користувача відділений рискою: хто увійшов (аватар з ініціалом) і кнопка виходу */}
+              {user.role === "trainer" && !trainerSlug && <NavLink href="/onboarding">Анкета тренера</NavLink>}
+              {/* Блок користувача відділений рискою: аватар з іменем (веде в профіль) і кнопка виходу */}
               <div className="ml-2 flex items-center gap-3 border-l border-zinc-200 pl-4 dark:border-zinc-800">
-                <span className="flex items-center gap-2 text-sm" title={user.email}>
-                  <span
-                    aria-hidden="true"
-                    className="flex size-7 items-center justify-center rounded-full bg-emerald-600 text-xs font-semibold text-white"
-                  >
-                    {user.name.trim().charAt(0).toUpperCase()}
-                  </span>
+                <Link
+                  href="/profile"
+                  title="Профіль"
+                  className="flex items-center gap-2 rounded-lg py-1 text-sm transition hover:text-emerald-600"
+                >
+                  <Avatar name={user.name} image={user.image} />
                   <span className="hidden font-medium sm:inline">{user.name}</span>
-                </span>
+                </Link>
                 <SignOutButton />
               </div>
             </>

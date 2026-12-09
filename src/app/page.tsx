@@ -3,14 +3,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getTrainers } from "@/lib/data";
 import { getHomePath } from "@/lib/home";
+import { ROLE_LABELS } from "@/lib/roles";
 import { getSession, isAdmin } from "@/lib/session";
-
-const ROLE_LABELS: Record<string, string> = {
-  super_admin: "Супер-адмін",
-  admin: "Адмін",
-  trainer: "Тренер",
-  client: "Клієнт",
-};
 
 // Список усіх тренерів — бачать лише адміни
 async function TrainersList() {

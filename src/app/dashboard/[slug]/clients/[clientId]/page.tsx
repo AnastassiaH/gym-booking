@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Avatar } from "@/components/Avatar";
 import { BackLink } from "@/components/BackLink";
 import { ClientSummary } from "@/components/ClientSummary";
 import { TrainerBookingRow } from "@/components/TrainerBookingRow";
@@ -21,19 +22,22 @@ async function ClientDetails({ params }: { params: Params }) {
 
   return (
     <div className="space-y-10">
-      <header>
-        <h1 className="text-3xl font-bold">{client.name}</h1>
-        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          {client.phone && (
-            <a href={`tel:${client.phone}`} className="text-emerald-600 hover:underline">
-              {client.phone}
+      <header className="flex items-start gap-4">
+        <Avatar name={client.name} image={client.image} size={72} />
+        <div>
+          <h1 className="text-3xl font-bold">{client.name}</h1>
+          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {client.phone && (
+              <a href={`tel:${client.phone}`} className="text-emerald-600 hover:underline">
+                {client.phone}
+              </a>
+            )}
+            <a href={`mailto:${client.email}`} className="text-emerald-600 hover:underline">
+              {client.email}
             </a>
-          )}
-          <a href={`mailto:${client.email}`} className="text-emerald-600 hover:underline">
-            {client.email}
-          </a>
-        </p>
-        {client.note && <p className="mt-2 text-sm text-zinc-500">📝 {client.note}</p>}
+          </p>
+          {client.note && <p className="mt-2 text-sm text-zinc-500">📝 {client.note}</p>}
+        </div>
       </header>
 
       <ClientSummary client={client} timezone={trainer.timezone} />

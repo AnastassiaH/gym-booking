@@ -42,6 +42,7 @@ function selectTrainerBookings() {
       packageId: bookings.packageId,
       clientId: users.id,
       clientName: users.name,
+      clientImage: users.image,
       clientPhone: users.phone,
     })
     .from(bookings)
@@ -117,6 +118,7 @@ export async function getTrainerClients(trainer: TrainerProfile, clientId?: stri
       .select({
         id: users.id,
         name: users.name,
+        image: users.image,
         phone: users.phone,
         email: users.email,
         note: trainerClients.note,
