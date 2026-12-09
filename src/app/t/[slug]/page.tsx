@@ -29,10 +29,22 @@ async function TrainerPublicPage({ params }: { params: PageProps<"/t/[slug]">["p
   );
 }
 
+// "Назад" залежить від того, хто дивиться: клієнт — до своїх тренерів,
+// тренер — у свій кабінет, гість — на головну
+async function Back() {
+  const session = await getSession();
+  const role = session?.user.role;
+  if (role === "client") return <BackLink href="/trainers">Мої тренери</BackLink>;
+  if (role === "trainer") return <BackLink>Мій кабінет</BackLink>;
+  return <BackLink />;
+}
+
 export default function Page(props: PageProps<"/t/[slug]">) {
   return (
     <>
-      <BackLink />
+      <Suspense fallback={<div className="h-14" />}>
+        <Back />
+      </Suspense>
       <main className="mx-auto w-full max-w-3xl px-6 pt-6 pb-12">
         <Suspense fallback={<p className="text-zinc-500">Завантаження розкладу…</p>}>
           <TrainerPublicPage params={props.params} />

@@ -22,7 +22,7 @@ async function Upcoming({ searchParams }: { searchParams: PageProps<"/my">["sear
       {upcoming.length === 0 ? (
         <p className="text-zinc-500">
           Запланованих тренувань немає.{" "}
-          <Link href="/" className="text-emerald-600 hover:underline">
+          <Link href="/trainers" className="text-emerald-600 hover:underline">
             Записатися до тренера →
           </Link>
         </p>

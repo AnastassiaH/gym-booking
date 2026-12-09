@@ -21,7 +21,8 @@
 - Сесію на сервері отримуємо через `getSession` / `requireSession` / `requireRole` з `src/lib/session.ts`.
   Ці функції читають headers(), тож компоненти з ними мають бути в `<Suspense>`.
 - Роль (`role`) не можна передати під час реєстрації (`input: false`): нові користувачі — `client`.
-- Доступ до кабінету тренера: власник або admin/super_admin.
+- Доступ до кабінету тренера: власник або admin/super_admin — `requireTrainerAccess(slug)` на КОЖНІЙ сторінці кабінету.
+- Тренер бачить лише своїх клієнтів: сторінка клієнта, який не пов'язаний з тренером, повертає 404.
 - Роль `trainer` встановлює лише Server Action `createTrainerProfile` (`src/lib/actions/trainer.ts`)
   після заповнення анкети на `/onboarding`.
 
@@ -48,11 +49,15 @@
 
 ## Структура
 - `src/app/` — сторінки та маршрути
-- `src/app/dashboard/[slug]/` — кабінет тренера
+- `src/app/dashboard/[slug]/(tabs)/` — кабінет тренера з вкладками: розклад (`/dashboard/[slug]`), `clients`, `history`
+- `src/app/dashboard/[slug]/clients/[clientId]/` — сторінка одного клієнта в кабінеті тренера
+- `src/lib/trainer-dashboard.ts` — дані кабінету тренера і `requireTrainerAccess` (власник або адмін)
 - `src/components/` — перевикористовувані UI-компоненти
 - `src/lib/time.ts` — робота з часовими поясами
 - `src/lib/slots.ts` — розрахунок вільних слотів (чиста функція, без бази)
 - `src/app/t/[slug]/` — публічна сторінка тренера з записом
+- `src/app/page.tsx` — головна лише для гостей і адмінів; решту одразу перенаправляє в кабінет (`getHomePath` у `src/lib/home.ts`)
+- `src/app/trainers/` — «Мої тренери» для клієнта
 - `src/app/my/(tabs)/` — кабінет клієнта з вкладками: `/my` (найближчі), `/my/packages`, `/my/history`;
   `(tabs)` — група маршрутів зі спільним layout. `src/app/my/reschedule/[id]/` — перенесення запису (поза вкладками)
 - Кожна сторінка сама перевіряє права (`requireRole`): layout не перевиконується при переході між вкладками.

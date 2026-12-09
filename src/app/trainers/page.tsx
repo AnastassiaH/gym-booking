@@ -1,0 +1,53 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { getClientTrainers } from "@/lib/data";
+import { requireRole } from "@/lib/session";
+
+// «Мої тренери»: тренери клієнта з переходом на сторінку запису
+async function MyTrainers() {
+  const session = await requireRole("client");
+  const trainers = await getClientTrainers(session.user.id);
+
+  return (
+    <>
+      {trainers.length === 0 ? (
+        <p className="text-zinc-500">
+          Ви ще не записувалися до жодного тренера. Попросіть у свого тренера посилання на його сторінку запису.
+        </p>
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {trainers.map((trainer) => (
+            <li key={trainer.slug} className="rounded-2xl border border-zinc-300 p-5 dark:border-zinc-700">
+              <h2 className="text-lg font-semibold">{trainer.name}</h2>
+              {trainer.specialization && <p className="text-sm text-zinc-500">{trainer.specialization}</p>}
+              <Link
+                href={`/t/${trainer.slug}`}
+                className="mt-4 inline-block rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
+              >
+                Записатися
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <p className="mt-10 border-t border-zinc-200 pt-6 text-sm text-zinc-500 dark:border-zinc-800">
+        Ви тренер?{" "}
+        <Link href="/onboarding" className="text-emerald-600 hover:underline">
+          Створіть профіль тренера →
+        </Link>
+      </p>
+    </>
+  );
+}
+
+export default function TrainersPage() {
+  return (
+    <main className="mx-auto w-full max-w-3xl px-6 py-12">
+      <h1 className="mb-8 text-3xl font-bold">Мої тренери</h1>
+      <Suspense fallback={<p className="text-zinc-500">Завантаження…</p>}>
+        <MyTrainers />
+      </Suspense>
+    </main>
+  );
+}

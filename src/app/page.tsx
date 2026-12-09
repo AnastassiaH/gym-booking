@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { getClientTrainers, getTrainerSlugByUserId, getTrainers } from "@/lib/data";
+import { getTrainers } from "@/lib/data";
+import { getHomePath } from "@/lib/home";
 import { getSession, isAdmin } from "@/lib/session";
 
 const ROLE_LABELS: Record<string, string> = {
@@ -34,84 +36,42 @@ async function TrainersList() {
   );
 }
 
-// Тренери клієнта з кнопкою переходу на сторінку запису
-async function ClientTrainers({ clientId }: { clientId: string }) {
-  const trainers = await getClientTrainers(clientId);
-
-  if (trainers.length === 0) {
-    return (
-      <p className="text-zinc-500">
-        Ви ще не записувалися до жодного тренера. Попросіть у свого тренера посилання на його сторінку запису.
-      </p>
-    );
-  }
-
-  return (
-    <ul className="grid gap-4 sm:grid-cols-2">
-      {trainers.map((trainer) => (
-        <li key={trainer.slug} className="rounded-2xl border border-zinc-300 p-5 dark:border-zinc-700">
-          <h3 className="text-lg font-semibold">{trainer.name}</h3>
-          {trainer.specialization && <p className="text-sm text-zinc-500">{trainer.specialization}</p>}
-          <Link
-            href={`/t/${trainer.slug}`}
-            className="mt-4 inline-block rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
-          >
-            Записатися
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 async function HomeContent() {
   const session = await getSession();
 
   // Гість: пропонуємо увійти або зареєструватися
   if (!session) {
     return (
-      <div className="flex gap-3">
-        <Link href="/login" className="rounded-lg bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700">
-          Увійти
-        </Link>
-        <Link href="/register" className="rounded-lg border border-zinc-300 px-4 py-2 font-medium hover:border-emerald-500 dark:border-zinc-700">
-          Зареєструватися
-        </Link>
+      <div className="space-y-6">
+        <p className="max-w-xl text-lg text-zinc-600 dark:text-zinc-300">
+          Розклад, клієнти й пакети тренувань для персональних тренерів. Клієнти записуються самі — без переписок у месенджерах.
+        </p>
+        <div className="flex gap-3">
+          <Link href="/login" className="rounded-lg bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700">
+            Увійти
+          </Link>
+          <Link href="/register" className="rounded-lg border border-zinc-300 px-4 py-2 font-medium hover:border-emerald-500 dark:border-zinc-700">
+            Зареєструватися
+          </Link>
+        </div>
       </div>
     );
   }
 
   const { user } = session;
-  const trainerSlug = user.role === "trainer" ? await getTrainerSlugByUserId(user.id) : null;
+
+  // Хто увійшов — одразу у свій кабінет. Головна лишається для гостей і адмінів.
+  const homePath = await getHomePath(user);
+  if (homePath) redirect(homePath);
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-300 p-5 dark:border-zinc-700">
-        <div>
-          <p className="text-lg font-semibold">Вітаємо, {user.name}!</p>
-          <p className="text-sm text-zinc-500">
-            {user.email} · {ROLE_LABELS[user.role] ?? user.role}
-          </p>
-        </div>
+      <div className="rounded-2xl border border-zinc-300 p-5 dark:border-zinc-700">
+        <p className="text-lg font-semibold">Вітаємо, {user.name}!</p>
+        <p className="text-sm text-zinc-500">
+          {user.email} · {ROLE_LABELS[user.role] ?? user.role}
+        </p>
       </div>
-
-      {trainerSlug && (
-        <Link href={`/dashboard/${trainerSlug}`} className="inline-block rounded-lg bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700">
-          Перейти до мого кабінету →
-        </Link>
-      )}
-
-      {user.role === "client" && (
-        <div className="space-y-6">
-          <section>
-            <h2 className="mb-4 text-xl font-semibold">Мої тренери</h2>
-            <ClientTrainers clientId={user.id} />
-          </section>
-          <Link href="/onboarding" className="text-sm text-emerald-600 hover:underline">
-            Ви тренер? Створіть профіль тренера →
-          </Link>
-        </div>
-      )}
 
       {isAdmin(user.role) && (
         <section>

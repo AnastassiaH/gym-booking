@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getTrainerSlugByUserId } from "@/lib/data";
-import { getSession } from "@/lib/session";
+import { getSession, isAdmin } from "@/lib/session";
 import { NavLink } from "./NavLink";
 import { SignOutButton } from "./SignOutButton";
 
@@ -44,8 +44,14 @@ export async function SiteHeader() {
 
           {user && (
             <>
-              <NavLink href="/">Головна</NavLink>
-              {user.role === "client" && <NavLink href="/my">Мої тренування</NavLink>}
+              {/* Головна — лише для адмінів; решта після входу одразу потрапляє у свій кабінет */}
+              {isAdmin(user.role) && <NavLink href="/">Головна</NavLink>}
+              {user.role === "client" && (
+                <>
+                  <NavLink href="/my">Мої тренування</NavLink>
+                  <NavLink href="/trainers">Мої тренери</NavLink>
+                </>
+              )}
               {trainerSlug && (
                 <>
                   <NavLink href={`/dashboard/${trainerSlug}`}>Мій кабінет</NavLink>
@@ -53,8 +59,19 @@ export async function SiteHeader() {
                 </>
               )}
               {user.role === "trainer" && !trainerSlug && <NavLink href="/onboarding">Заповнити профіль</NavLink>}
-              <span className="mx-2 hidden text-sm text-zinc-500 sm:inline">{user.name}</span>
-              <SignOutButton />
+              {/* Блок користувача відділений рискою: хто увійшов (аватар з ініціалом) і кнопка виходу */}
+              <div className="ml-2 flex items-center gap-3 border-l border-zinc-200 pl-4 dark:border-zinc-800">
+                <span className="flex items-center gap-2 text-sm" title={user.email}>
+                  <span
+                    aria-hidden="true"
+                    className="flex size-7 items-center justify-center rounded-full bg-emerald-600 text-xs font-semibold text-white"
+                  >
+                    {user.name.trim().charAt(0).toUpperCase()}
+                  </span>
+                  <span className="hidden font-medium sm:inline">{user.name}</span>
+                </span>
+                <SignOutButton />
+              </div>
             </>
           )}
         </nav>

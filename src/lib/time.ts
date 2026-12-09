@@ -62,3 +62,22 @@ export function formatDate(dateStr: string) {
     new Date(`${dateStr}T00:00:00Z`),
   );
 }
+
+// Дата моменту в часовому поясі у форматі "YYYY-MM-DD" (для групування по днях)
+export function dateKeyInTimezone(date: Date, timeZone = DEFAULT_TIMEZONE) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone }).format(date);
+}
+
+// Лише час: "18:00"
+export function formatTime(date: Date, timeZone = DEFAULT_TIMEZONE) {
+  return new Intl.DateTimeFormat("uk-UA", { timeZone, hour: "2-digit", minute: "2-digit" }).format(date);
+}
+
+// Заголовок дня в розкладі: "Сьогодні", "Завтра" або "пт, 11 груд."
+export function formatDayLabel(dateKey: string, today: string) {
+  if (dateKey === today) return "Сьогодні";
+  if (dateKey === addDays(today, 1)) return "Завтра";
+  return new Intl.DateTimeFormat("uk-UA", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(
+    new Date(`${dateKey}T12:00:00Z`),
+  );
+}

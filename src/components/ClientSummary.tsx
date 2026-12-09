@@ -1,23 +1,18 @@
-import type { DashboardClient } from "@/lib/data";
+import type { DashboardClient } from "@/lib/trainer-dashboard";
 import { formatDate, formatDateTime } from "@/lib/time";
 
-type ClientCardProps = {
+type ClientSummaryProps = {
   client: DashboardClient;
   timezone: string;
 };
 
-export function ClientCard({ client, timezone }: ClientCardProps) {
+// Підсумок по клієнту: статистика, наступне тренування, активний пакет
+export function ClientSummary({ client, timezone }: ClientSummaryProps) {
   const pkg = client.activePackage;
 
   return (
-    <li className="rounded-2xl border border-zinc-300 p-5 dark:border-zinc-700">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-lg font-semibold">{client.name}</h3>
-        {client.phone && <span className="text-sm text-zinc-500">{client.phone}</span>}
-      </div>
-      {client.note && <p className="mt-1 text-sm text-zinc-500">📝 {client.note}</p>}
-
-      <dl className="mt-4 grid grid-cols-3 gap-3 text-center">
+    <div>
+      <dl className="grid grid-cols-3 gap-3 text-center">
         <Stat label="Цього місяця" value={client.attendedThisMonth} />
         <Stat label="Усього" value={client.attendedTotal} />
         <Stat label="Заплановано" value={client.upcoming} />
@@ -42,7 +37,7 @@ export function ClientCard({ client, timezone }: ClientCardProps) {
           <p className="text-zinc-500">Без пакета · оплата за кожне тренування</p>
         )}
       </div>
-    </li>
+    </div>
   );
 }
 
