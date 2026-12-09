@@ -19,6 +19,7 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [role, setRole] = useState<"client" | "trainer">("client");
   const isLogin = mode === "login";
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -46,12 +47,45 @@ export function AuthForm({ mode }: AuthFormProps) {
       return;
     }
 
-    router.push("/");
+    // Тренер після реєстрації заповнює анкету. Сама роль "trainer"
+    // встановлюється на сервері лише після збереження анкети.
+    router.push(!isLogin && role === "trainer" ? "/onboarding" : "/");
     router.refresh(); // перечитати серверні компоненти вже з новою сесією
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      {!isLogin && (
+        <fieldset className="grid grid-cols-2 gap-2">
+          <legend className="mb-1 text-sm">Я реєструюся як</legend>
+          {(
+            [
+              ["client", "Клієнт"],
+              ["trainer", "Тренер"],
+            ] as const
+          ).map(([value, label]) => (
+            <label
+              key={value}
+              className={`cursor-pointer rounded-lg border px-3 py-2 text-center text-sm transition ${
+                role === value
+                  ? "border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+                  : "border-zinc-300 dark:border-zinc-700"
+              }`}
+            >
+              <input
+                type="radio"
+                name="role"
+                value={value}
+                checked={role === value}
+                onChange={() => setRole(value)}
+                className="sr-only"
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+      )}
+
       {!isLogin && (
         <label className="block space-y-1">
           <span className="text-sm">Ім&apos;я</span>

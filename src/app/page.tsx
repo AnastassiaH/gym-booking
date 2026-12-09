@@ -74,7 +74,12 @@ async function HomeContent() {
       )}
 
       {user.role === "client" && (
-        <p className="text-zinc-500">Незабаром тут з&apos;являться ваші записи та залишок тренувань.</p>
+        <div className="space-y-2">
+          <p className="text-zinc-500">Незабаром тут з&apos;являться ваші записи та залишок тренувань.</p>
+          <Link href="/onboarding" className="text-sm text-emerald-600 hover:underline">
+            Ви тренер? Створіть профіль тренера →
+          </Link>
+        </div>
       )}
 
       {isAdmin(user.role) && (
