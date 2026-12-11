@@ -2,13 +2,17 @@ import Link from "next/link";
 import { getTrainerSlugByUserId } from "@/lib/data";
 import { getSession, isAdmin } from "@/lib/session";
 import { Avatar } from "./Avatar";
+import { LogoMark } from "./LogoMark";
 import { NavLink } from "./NavLink";
 import { SignOutButton } from "./SignOutButton";
 
 function Logo() {
   return (
-    <Link href="/" className="text-lg font-bold">
-      Gym <span className="text-emerald-600">Booking</span>
+    <Link href="/" className="flex items-center gap-2 text-lg font-bold">
+      <LogoMark size={26} />
+      <span>
+        Gym <span className="text-emerald-600">Booking</span>
+      </span>
     </Link>
   );
 }
