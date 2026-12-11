@@ -4,18 +4,20 @@ import { Avatar } from "@/components/Avatar";
 import { BackLink } from "@/components/BackLink";
 import { SlotPicker } from "@/components/SlotPicker";
 import { getTrainerPublicPage } from "@/lib/data";
+import { formatDuration } from "@/lib/schedule";
 import { getSession } from "@/lib/session";
 
 // Публічна сторінка тренера: її бачить будь-хто за посиланням,
 // а записатися можуть лише клієнти, які увійшли в акаунт
 async function TrainerPublicPage({ params }: { params: PageProps<"/t/[slug]">["params"] }) {
   const { slug } = await params;
-  const [data, session] = await Promise.all([getTrainerPublicPage(slug), getSession()]);
-
-  if (!data) notFound();
-  const { trainer, days } = data;
-
+  const session = await getSession();
   const viewer = !session ? "guest" : session.user.role === "client" ? "client" : "other";
+
+  // Клієнту показуємо слоти під його тривалість тренувань (тренер може задати індивідуальну)
+  const data = await getTrainerPublicPage(slug, viewer === "client" ? session?.user.id : undefined);
+  if (!data) notFound();
+  const { trainer, days, durationMinutes } = data;
 
   return (
     <>
@@ -24,7 +26,7 @@ async function TrainerPublicPage({ params }: { params: PageProps<"/t/[slug]">["p
         <div>
           <h1 className="text-3xl font-bold">{trainer.name}</h1>
           <p className="mt-1 text-zinc-500">
-            {trainer.specialization ? `${trainer.specialization} · ` : ""}тренування {trainer.slotDurationMinutes} хв
+            {trainer.specialization ? `${trainer.specialization} · ` : ""}тренування {formatDuration(durationMinutes)}
           </p>
         </div>
       </header>

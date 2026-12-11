@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { TabNav } from "@/components/TabNav";
+import { formatDuration } from "@/lib/schedule";
 import { requireTrainerAccess } from "@/lib/trainer-dashboard";
 
 // Заголовок кабінету і вкладки. Права перевіряє і layout, і кожна сторінка:
@@ -13,7 +14,7 @@ async function DashboardHeader({ params }: { params: LayoutProps<"/dashboard/[sl
     <>
       <h1 className="text-3xl font-bold">Кабінет: {trainer.name}</h1>
       <p className="mt-2 mb-6 text-zinc-500">
-        {trainer.specialization ? `${trainer.specialization} · ` : ""}тренування {trainer.slotDurationMinutes} хв
+        {trainer.specialization ? `${trainer.specialization} · ` : ""}тренування {formatDuration(trainer.slotDurationMinutes)}
       </p>
       <TabNav
         label="Розділи кабінету"
@@ -21,6 +22,7 @@ async function DashboardHeader({ params }: { params: LayoutProps<"/dashboard/[sl
           { href: base, label: "Розклад" },
           { href: `${base}/clients`, label: "Клієнти" },
           { href: `${base}/history`, label: "Історія" },
+          { href: `${base}/settings`, label: "Налаштування" },
         ]}
       />
     </>

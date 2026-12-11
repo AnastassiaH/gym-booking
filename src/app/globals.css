@@ -3,6 +3,9 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  /* Системні елементи (календар у date-полі, скролбари, списки select) теж
+     перемикаються між світлою й темною темою разом із сайтом */
+  color-scheme: light dark;
 }
 
 @theme inline {

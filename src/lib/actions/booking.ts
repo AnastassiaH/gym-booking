@@ -3,8 +3,8 @@
 import { and, count, eq, gte, isNull, or } from "drizzle-orm";
 import { db } from "@/db";
 import { bookings, packages, trainerClients, trainerProfiles } from "@/db/schema";
-import { isSlotAvailable } from "@/lib/availability";
-import { isUniqueViolation } from "@/lib/db-errors";
+import { getClientDuration, isSlotAvailable } from "@/lib/availability";
+import { isSlotTakenError } from "@/lib/db-errors";
 import { getSession } from "@/lib/session";
 import { formatDateTime, todayInTimezone } from "@/lib/time";
 
@@ -27,9 +27,10 @@ export async function bookSlot(_prev: BookingState, formData: FormData): Promise
   const [trainer] = await db.select().from(trainerProfiles).where(eq(trainerProfiles.slug, slug));
   if (!trainer) return { status: "error", message: "Тренера не знайдено" };
 
-  // 3. Перевіряємо на СЕРВЕРІ, що цей слот справді існує і вільний.
-  //    Дані з форми можна підробити, тому довіряти браузеру не можна.
-  if (!(await isSlotAvailable(trainer, startsAt))) {
+  // 3. Перевіряємо на СЕРВЕРІ, що цей слот справді існує і вільний — з урахуванням
+  //    тривалості саме цього клієнта. Дані з форми можна підробити, тому довіряти браузеру не можна.
+  const durationMinutes = await getClientDuration(trainer, clientId);
+  if (!(await isSlotAvailable(trainer, startsAt, { durationMinutes }))) {
     return { status: "error", message: "Цей час уже недоступний. Оберіть інший" };
   }
 
@@ -59,12 +60,12 @@ export async function bookSlot(_prev: BookingState, formData: FormData): Promise
       clientId,
       packageId,
       startsAt,
-      endsAt: new Date(startsAt.getTime() + trainer.slotDurationMinutes * 60_000),
+      endsAt: new Date(startsAt.getTime() + durationMinutes * 60_000),
     });
   } catch (error) {
-    // Race condition: між перевіркою і записом хтось устиг зайняти цей слот.
-    // Унікальний індекс у базі не дав створити другий запис.
-    if (isUniqueViolation(error)) {
+    // Race condition: між перевіркою і записом хтось устиг зайняти цей час.
+    // База не дала створити запис: унікальний індекс або exclusion constraint (перетин у часі).
+    if (isSlotTakenError(error)) {
       return { status: "error", message: "Цей час щойно зайняли. Оберіть інший" };
     }
     throw error;

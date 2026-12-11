@@ -7,7 +7,7 @@ import { db } from "@/db";
 import { bookings, trainerProfiles } from "@/db/schema";
 import type { BookingState } from "@/lib/actions/booking";
 import { isSlotAvailable } from "@/lib/availability";
-import { isUniqueViolation } from "@/lib/db-errors";
+import { isSlotTakenError } from "@/lib/db-errors";
 import { getSession } from "@/lib/session";
 
 // Спільна перевірка: увійшов клієнт, і запис справді його, активний і ще не минув.
@@ -55,18 +55,20 @@ export async function rescheduleBooking(_prev: BookingState, formData: FormData)
   const [trainer] = await db.select().from(trainerProfiles).where(eq(trainerProfiles.id, booking.trainerId));
   if (!trainer) return { status: "error", message: "Тренера не знайдено" };
 
-  // Власний поточний запис не вважаємо зайнятим слотом
-  if (!(await isSlotAvailable(trainer, startsAt, { excludeBookingId: booking.id }))) {
+  // Тривалість лишається тією ж, що й у запису; власний запис не вважаємо зайнятим часом
+  const durationMs = booking.endsAt.getTime() - booking.startsAt.getTime();
+  const options = { excludeBookingId: booking.id, durationMinutes: Math.round(durationMs / 60_000) };
+  if (!(await isSlotAvailable(trainer, startsAt, options))) {
     return { status: "error", message: "Цей час уже недоступний. Оберіть інший" };
   }
 
   try {
     await db
       .update(bookings)
-      .set({ startsAt, endsAt: new Date(startsAt.getTime() + trainer.slotDurationMinutes * 60_000) })
+      .set({ startsAt, endsAt: new Date(startsAt.getTime() + durationMs) })
       .where(eq(bookings.id, booking.id));
   } catch (error) {
-    if (isUniqueViolation(error)) {
+    if (isSlotTakenError(error)) {
       return { status: "error", message: "Цей час щойно зайняли. Оберіть інший" };
     }
     throw error;

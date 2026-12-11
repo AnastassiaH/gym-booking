@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Avatar } from "@/components/Avatar";
 import { BackLink } from "@/components/BackLink";
 import { ClientSummary } from "@/components/ClientSummary";
+import { ClientDurationForm } from "@/components/settings/ClientDurationForm";
 import { TrainerBookingRow } from "@/components/TrainerBookingRow";
 import { getTrainerClientDetails, isPackageActive, requireTrainerAccess } from "@/lib/trainer-dashboard";
 import { formatDate, todayInTimezone } from "@/lib/time";
@@ -41,6 +42,13 @@ async function ClientDetails({ params }: { params: Params }) {
       </header>
 
       <ClientSummary client={client} timezone={trainer.timezone} />
+
+      <ClientDurationForm
+        slug={trainer.slug}
+        clientId={client.id}
+        current={client.sessionDurationMinutes}
+        trainerDefault={trainer.slotDurationMinutes}
+      />
 
       <section>
         <h2 className="mb-2 text-xl font-semibold">Заплановані тренування</h2>
