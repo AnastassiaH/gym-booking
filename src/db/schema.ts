@@ -111,6 +111,8 @@ export const trainerProfiles = pgTable("trainer_profiles", {
   slotDurationMinutes: integer("slot_duration_minutes").notNull().default(60),
   // Крок запису, хв: з яким інтервалом можна починати тренування (09:00, 09:30, 10:00…)
   slotStepMinutes: integer("slot_step_minutes").notNull().default(30),
+  // Чи показувати тренера в каталозі «Знайти тренера». Тренер вирішує сам — за замовчуванням ні
+  isPublic: boolean("is_public").notNull().default(false),
   timezone: text("timezone").notNull().default("Europe/Kyiv"),
   createdAt: createdAt(),
 });

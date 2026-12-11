@@ -68,6 +68,7 @@
 - `src/app/t/[slug]/` — публічна сторінка тренера з записом
 - `src/app/page.tsx` — головна лише для гостей і адмінів; решту одразу перенаправляє в кабінет (`getHomePath` у `src/lib/home.ts`)
 - `src/app/trainers/` — «Мої тренери» для клієнта
+- `src/app/find/` — каталог «Знайти тренера» (лише `trainer_profiles.is_public = true`; тренер вмикає це в налаштуваннях), пошук через `?q=` (ILIKE)
 - `src/app/profile/` — профіль: фото, ім'я, телефон (`src/lib/actions/profile.ts`)
 - `src/app/my/(tabs)/` — кабінет клієнта з вкладками: `/my` (найближчі), `/my/packages`, `/my/history`;
   `(tabs)` — група маршрутів зі спільним layout. `src/app/my/reschedule/[id]/` — перенесення запису (поза вкладками)

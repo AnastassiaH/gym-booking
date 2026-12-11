@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, getTableColumns, gte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, gte, ilike, or, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { db } from "@/db";
 import { bookings, packages, trainerClients, trainerProfiles, users } from "@/db/schema";
@@ -20,6 +20,34 @@ export async function getTrainers() {
     .from(trainerProfiles)
     .innerJoin(users, eq(users.id, trainerProfiles.userId))
     .orderBy(asc(users.name));
+}
+
+// Каталог «Знайти тренера»: лише тренери, які самі дозволили себе показувати.
+// query шукає за іменем або спеціалізацією без урахування регістру (ILIKE).
+export async function getPublicTrainers(query = "") {
+  await connection();
+
+  // % і _ у LIKE — спецсимволи; екрануємо, щоб "100%" шукало саме "100%"
+  const q = query.trim().slice(0, 50).replace(/[\\%_]/g, (c) => `\\${c}`);
+
+  return db
+    .select({
+      slug: trainerProfiles.slug,
+      name: users.name,
+      image: users.image,
+      specialization: trainerProfiles.specialization,
+      slotDurationMinutes: trainerProfiles.slotDurationMinutes,
+    })
+    .from(trainerProfiles)
+    .innerJoin(users, eq(users.id, trainerProfiles.userId))
+    .where(
+      and(
+        eq(trainerProfiles.isPublic, true),
+        q ? or(ilike(users.name, `%${q}%`), ilike(trainerProfiles.specialization, `%${q}%`)) : undefined,
+      ),
+    )
+    .orderBy(asc(users.name))
+    .limit(50);
 }
 
 // Тренери, до яких ходить клієнт (з таблиці trainer_clients)

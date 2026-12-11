@@ -33,6 +33,7 @@ const settingsSchema = z.object({
   specialization: z.string().trim().max(100, "Спеціалізація задовга"),
   slotDurationMinutes: durationSchema,
   slotStepMinutes: stepSchema,
+  isPublic: z.boolean(),
   intervals: intervalsSchema,
 });
 
@@ -53,23 +54,25 @@ export async function updateTrainerSettings(_prev: SettingsState, formData: Form
     specialization: formData.get("specialization") ?? "",
     slotDurationMinutes: formData.get("slotDurationMinutes"),
     slotStepMinutes: formData.get("slotStepMinutes"),
+    isPublic: formData.get("isPublic") === "on", // відмічений checkbox надсилає "on", невідмічений — нічого
     intervals,
   });
   if (!parsed.success) return error(parsed.error.issues[0].message);
 
-  const { specialization, slotDurationMinutes, slotStepMinutes } = parsed.data;
+  const { specialization, slotDurationMinutes, slotStepMinutes, isPublic } = parsed.data;
 
   // Замінюємо графік повністю одним batch: або все збережеться, або нічого
   await db.batch([
     db
       .update(trainerProfiles)
-      .set({ specialization: specialization || null, slotDurationMinutes, slotStepMinutes })
+      .set({ specialization: specialization || null, slotDurationMinutes, slotStepMinutes, isPublic })
       .where(eq(trainerProfiles.id, trainer.id)),
     db.delete(workingHours).where(eq(workingHours.trainerId, trainer.id)),
     db.insert(workingHours).values(parsed.data.intervals.map((i) => ({ trainerId: trainer.id, ...i }))),
   ]);
 
   revalidateTrainer(slug);
+  revalidatePath("/find");
   return { status: "success", message: "Налаштування збережено" };
 }
 

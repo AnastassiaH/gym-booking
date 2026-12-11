@@ -73,6 +73,7 @@ async function main() {
         slug: "olena",
         specialization: "Функціональний тренінг",
         slotDurationMinutes: 60,
+        isPublic: true, // видно в каталозі «Знайти тренера»
       },
       {
         userId: andriiUser.id,
@@ -80,6 +81,7 @@ async function main() {
         specialization: "Силові тренування",
         slotDurationMinutes: 90,
         slotStepMinutes: 30, // тренування можна починати кожні пів години
+        isPublic: true,
       },
     ])
     .returning();
