@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader, SiteHeaderFallback } from "@/components/SiteHeader";
 import "./globals.css";
 
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SiteHeader />
         </Suspense>
         {children}
+        <SiteFooter />
       </body>
     </html>
   );

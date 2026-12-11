@@ -21,6 +21,9 @@
 - Сесію на сервері отримуємо через `getSession` / `requireSession` / `requireRole` з `src/lib/session.ts`.
   Ці функції читають headers(), тож компоненти з ними мають бути в `<Suspense>`.
 - Роль (`role`) не можна передати під час реєстрації (`input: false`): нові користувачі — `client`.
+- Вхід через Google (`socialProviders.google` у `src/lib/auth.ts`), ключі `GOOGLE_CLIENT_ID/SECRET`.
+  Callback: `/api/auth/callback/google`. Прив'язка Google до наявного акаунта — лише для підтвердженого email.
+  Новий тренер через Google: `newUserCallbackURL: "/onboarding"`.
 - Доступ до кабінету тренера: власник або admin/super_admin — `requireTrainerAccess(slug)` на КОЖНІЙ сторінці кабінету.
 - Тренер бачить лише своїх клієнтів: сторінка клієнта, який не пов'язаний з тренером, повертає 404.
 - Роль `trainer` встановлює лише Server Action `createTrainerProfile` (`src/lib/actions/trainer.ts`)
