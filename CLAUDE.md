@@ -21,6 +21,11 @@
 - Сесію на сервері отримуємо через `getSession` / `requireSession` / `requireRole` з `src/lib/session.ts`.
   Ці функції читають headers(), тож компоненти з ними мають бути в `<Suspense>`.
 - Роль (`role`) не можна передати під час реєстрації (`input: false`): нові користувачі — `client`.
+- Листи: `src/lib/email.ts` (SMTP Brevo: `SMTP_USER`, `SMTP_KEY`, `EMAIL_FROM`; без них — вивід у термінал).
+  Надсилаємо через `after()` — після відповіді, щоб час відповіді не видавав, чи існує акаунт.
+- Відновлення пароля: `/forgot-password` → лист → `/reset-password?token=…`; токен діє 1 год, після зміни — вихід з усіх сесій.
+  Відповідь на запит однакова для будь-якого email (не розкриваємо, хто зареєстрований).
+- Підтвердження email надсилається після реєстрації з паролем; статус і повторна відправка — у профілі.
 - Вхід через Google (`socialProviders.google` у `src/lib/auth.ts`), ключі `GOOGLE_CLIENT_ID/SECRET`.
   Callback: `/api/auth/callback/google`. Прив'язка Google до наявного акаунта — лише для підтвердженого email.
   Новий тренер через Google: `newUserCallbackURL: "/onboarding"`.

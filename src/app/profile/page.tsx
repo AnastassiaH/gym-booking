@@ -1,16 +1,25 @@
 import { Suspense } from "react";
+import { AccountSecurity } from "@/components/AccountSecurity";
 import { AvatarUploader } from "@/components/AvatarUploader";
 import { BackLink } from "@/components/BackLink";
 import { ProfileForm } from "@/components/ProfileForm";
+import { hasPasswordAccount } from "@/lib/data";
 import { ROLE_LABELS } from "@/lib/roles";
 import { requireSession } from "@/lib/session";
 
 // Профіль: фото, ім'я, телефон. Доступний будь-кому, хто увійшов.
-async function Profile() {
+async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["searchParams"] }) {
   const { user } = await requireSession();
+  const [hasPassword, { verified }] = await Promise.all([hasPasswordAccount(user.id), searchParams]);
 
   return (
     <div className="space-y-6">
+      {verified && user.emailVerified && (
+        <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+          Email підтверджено ✅
+        </p>
+      )}
+
       <Card title="Фото">
         <AvatarUploader name={user.name} image={user.image ?? null} />
       </Card>
@@ -19,13 +28,11 @@ async function Profile() {
         <ProfileForm name={user.name} phone={user.phone ?? null} />
       </Card>
 
-      <Card title="Акаунт">
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-          <dt className="text-zinc-500">Email</dt>
-          <dd>{user.email}</dd>
-          <dt className="text-zinc-500">Роль</dt>
-          <dd>{ROLE_LABELS[user.role] ?? user.role}</dd>
-        </dl>
+      <Card title="Акаунт і безпека">
+        <p className="mb-4 text-sm">
+          <span className="text-zinc-500">Роль:</span> {ROLE_LABELS[user.role] ?? user.role}
+        </p>
+        <AccountSecurity email={user.email} emailVerified={user.emailVerified} hasPassword={hasPassword} />
       </Card>
     </div>
   );
@@ -40,14 +47,14 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
   );
 }
 
-export default function ProfilePage() {
+export default function ProfilePage(props: PageProps<"/profile">) {
   return (
     <>
       <BackLink>Назад</BackLink>
       <main className="mx-auto w-full max-w-xl px-6 pt-6 pb-12">
         <h1 className="mb-8 text-3xl font-bold">Профіль</h1>
         <Suspense fallback={<p className="text-zinc-500">Завантаження…</p>}>
-          <Profile />
+          <Profile searchParams={props.searchParams} />
         </Suspense>
       </main>
     </>
