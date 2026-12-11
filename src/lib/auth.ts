@@ -1,8 +1,10 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { after } from "next/server";
 import { db } from "@/db";
 import { accounts, sessions, users, verifications } from "@/db/schema";
+import { buttonEmail, sendEmail } from "./email";
 
 // Головна конфігурація авторизації. Працює ЛИШЕ на сервері.
 export const auth = betterAuth({
@@ -17,6 +19,49 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
+    // Відновлення пароля: лист з одноразовим посиланням, що діє 1 годину
+    resetPasswordTokenExpiresIn: 60 * 60,
+    // Після зміни пароля виходимо з усіх пристроїв — раптом пароль хтось знав
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      // after(): лист надсилається ПІСЛЯ відповіді. Інакше за часом відповіді можна було б
+      // здогадатися, чи існує акаунт з такою поштою (timing attack), і відповідь не чекає на Gmail
+      after(() =>
+        sendEmail({
+          to: user.email,
+          subject: "Відновлення пароля — Gym Booking",
+          ...buttonEmail({
+            name: user.name,
+            intro: "Ви попросили змінити пароль. Натисніть кнопку, щоб задати новий.",
+            button: "Задати новий пароль",
+            url,
+            outro: "Посилання діє 1 годину. Якщо ви не просили змінити пароль — просто ігноруйте цей лист.",
+          }),
+        }),
+      );
+    },
+  },
+
+  // Підтвердження email: лист одразу після реєстрації з паролем
+  emailVerification: {
+    sendOnSignUp: true,
+    autoSignInAfterVerification: true,
+    expiresIn: 60 * 60 * 24, // посилання діє добу
+    sendVerificationEmail: async ({ user, url }) => {
+      after(() =>
+        sendEmail({
+          to: user.email,
+          subject: "Підтвердіть email — Gym Booking",
+          ...buttonEmail({
+            name: user.name,
+            intro: "Дякуємо за реєстрацію! Підтвердіть, будь ласка, що це ваша пошта.",
+            button: "Підтвердити email",
+            url,
+            outro: "Посилання діє 24 години. Якщо ви не реєструвалися в Gym Booking — ігноруйте цей лист.",
+          }),
+        }),
+      );
+    },
   },
 
   // Вхід через Google (OAuth 2.0 / OpenID Connect). Вмикається, лише якщо задані ключі.

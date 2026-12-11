@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, getTableColumns, gte, ilike, or, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { db } from "@/db";
-import { bookings, packages, trainerClients, trainerProfiles, users } from "@/db/schema";
+import { accounts, bookings, packages, trainerClients, trainerProfiles, users } from "@/db/schema";
 import { getClientDuration, getTrainerFreeSlots } from "./availability";
 import { todayInTimezone } from "./time";
 
@@ -192,4 +192,14 @@ export async function getBookingForReschedule(bookingId: string, clientId: strin
   }));
 
   return { ...row, days };
+}
+
+// Чи є в користувача пароль (акаунт "credential"), чи він входить лише через Google
+export async function hasPasswordAccount(userId: string) {
+  const [row] = await db
+    .select({ id: accounts.id })
+    .from(accounts)
+    .where(and(eq(accounts.userId, userId), eq(accounts.providerId, "credential")))
+    .limit(1);
+  return Boolean(row);
 }
