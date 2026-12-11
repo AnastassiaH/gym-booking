@@ -9,6 +9,7 @@ import {
   text,
   time,
   timestamp,
+  index,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -106,13 +107,16 @@ export const trainerProfiles = pgTable("trainer_profiles", {
   // Частина адреси публічної сторінки тренера: /t/olena
   slug: text("slug").notNull().unique(),
   specialization: text("specialization"),
-  // Тривалість одного тренування в хвилинах
+  // Тривалість тренування за замовчуванням, хв (окремому клієнту можна задати іншу)
   slotDurationMinutes: integer("slot_duration_minutes").notNull().default(60),
+  // Крок запису, хв: з яким інтервалом можна починати тренування (09:00, 09:30, 10:00…)
+  slotStepMinutes: integer("slot_step_minutes").notNull().default(30),
   timezone: text("timezone").notNull().default("Europe/Kyiv"),
   createdAt: createdAt(),
 });
 
-// Робочі години тренера: у які дні тижня й з котрої до котрої він працює
+// Робочі години тренера: у які дні тижня й з котрої до котрої він працює.
+// На один день може бути кілька проміжків — так задається перерва (09:00–13:00 і 15:00–19:00).
 export const workingHours = pgTable(
   "working_hours",
   {
@@ -125,7 +129,23 @@ export const workingHours = pgTable(
     startTime: time("start_time").notNull(),
     endTime: time("end_time").notNull(),
   },
-  (t) => [uniqueIndex("working_hours_trainer_weekday_idx").on(t.trainerId, t.weekday)],
+  (t) => [index("working_hours_trainer_weekday_idx").on(t.trainerId, t.weekday)],
+);
+
+// Вихідні й відпустки: дати, коли запис до тренера закритий (обидві дати включно)
+export const timeOff = pgTable(
+  "time_off",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    trainerId: uuid("trainer_id")
+      .notNull()
+      .references(() => trainerProfiles.id, { onDelete: "cascade" }),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date").notNull(),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("time_off_trainer_idx").on(t.trainerId, t.endDate)],
 );
 
 /* ------------------------------------------------------------------ */
@@ -146,6 +166,8 @@ export const trainerClients = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     // Нотатка тренера про клієнта (цілі, травми тощо)
     note: text("note"),
+    // Індивідуальна тривалість тренувань цього клієнта, хв; null — як у тренера за замовчуванням
+    sessionDurationMinutes: integer("session_duration_minutes"),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("trainer_clients_pair_idx").on(t.trainerId, t.clientId)],
@@ -205,6 +227,8 @@ export const bookings = pgTable(
   (t) => [
     // Захист від подвійного запису: у тренера не може бути двох АКТИВНИХ
     // записів на той самий час. Скасовані записи не враховуються.
+    // Від ЧАСТКОВОГО перетину (09:00–10:30 і 09:30–10:30) захищає exclusion constraint
+    // bookings_no_overlap — його додає scripts/db-constraints.ts (Drizzle не вміє їх описувати).
     uniqueIndex("bookings_trainer_slot_active_idx")
       .on(t.trainerId, t.startsAt)
       .where(sql`${t.status} = 'booked'`),
@@ -214,4 +238,5 @@ export const bookings = pgTable(
 export type User = typeof users.$inferSelect;
 export type TrainerProfile = typeof trainerProfiles.$inferSelect;
 export type Package = typeof packages.$inferSelect;
+export type TimeOff = typeof timeOff.$inferSelect;
 export type Booking = typeof bookings.$inferSelect;

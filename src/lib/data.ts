@@ -2,7 +2,7 @@ import { and, asc, desc, eq, getTableColumns, gte, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { db } from "@/db";
 import { bookings, packages, trainerClients, trainerProfiles, users } from "@/db/schema";
-import { getTrainerFreeSlots } from "./availability";
+import { getClientDuration, getTrainerFreeSlots } from "./availability";
 import { todayInTimezone } from "./time";
 
 // Список тренерів для головної сторінки
@@ -48,7 +48,8 @@ export async function getTrainerSlugByUserId(userId: string) {
 }
 
 // Публічна сторінка тренера: профіль і вільні слоти на найближчі дні
-export async function getTrainerPublicPage(slug: string) {
+// clientId — якщо сторінку відкрив клієнт: слоти рахуються під його тривалість тренувань
+export async function getTrainerPublicPage(slug: string, clientId?: string) {
   await connection();
 
   const [trainer] = await db
@@ -59,8 +60,9 @@ export async function getTrainerPublicPage(slug: string) {
 
   if (!trainer) return null;
 
-  const days = await getTrainerFreeSlots(trainer);
-  return { trainer, days };
+  const durationMinutes = clientId ? await getClientDuration(trainer, clientId) : trainer.slotDurationMinutes;
+  const days = await getTrainerFreeSlots(trainer, { durationMinutes });
+  return { trainer, days, durationMinutes };
 }
 
 // Кабінет клієнта. Кожна вкладка читає лише свої дані.
@@ -154,7 +156,9 @@ export async function getBookingForReschedule(bookingId: string, clientId: strin
 
   // Поточний час клієнта не пропонуємо як "новий"
   const currentIso = row.booking.startsAt.toISOString();
-  const days = (await getTrainerFreeSlots(row.trainer, { excludeBookingId: bookingId })).map((day) => ({
+  // Тривалість лишається тією ж, що й у поточного запису
+  const durationMinutes = Math.round((row.booking.endsAt.getTime() - row.booking.startsAt.getTime()) / 60_000);
+  const days = (await getTrainerFreeSlots(row.trainer, { excludeBookingId: bookingId, durationMinutes })).map((day) => ({
     ...day,
     slots: day.slots.filter((slot) => slot.startsAt !== currentIso),
   }));

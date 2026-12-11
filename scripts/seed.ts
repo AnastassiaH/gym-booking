@@ -19,6 +19,7 @@ async function main() {
   await db.delete(s.packages);
   await db.delete(s.trainerClients);
   await db.delete(s.workingHours);
+  await db.delete(s.timeOff);
   await db.delete(s.trainerProfiles);
   await db.delete(s.users);
 
@@ -77,17 +78,17 @@ async function main() {
         slug: "andrii",
         specialization: "Силові тренування",
         slotDurationMinutes: 90,
+        slotStepMinutes: 30, // тренування можна починати кожні пів години
       },
     ])
     .returning();
 
   await db.insert(s.workingHours).values([
-    ...[1, 2, 3, 4, 5].map((weekday) => ({
-      trainerId: olena.id,
-      weekday,
-      startTime: "09:00",
-      endTime: "18:00",
-    })),
+    // Олена працює з обідньою перервою: 09:00–13:00 і 14:00–18:00
+    ...[1, 2, 3, 4, 5].flatMap((weekday) => [
+      { trainerId: olena.id, weekday, startTime: "09:00", endTime: "13:00" },
+      { trainerId: olena.id, weekday, startTime: "14:00", endTime: "18:00" },
+    ]),
     ...[1, 3, 5].map((weekday) => ({
       trainerId: andrii.id,
       weekday,
@@ -101,7 +102,8 @@ async function main() {
   // Марія ходить до ОБОХ тренерів — один акаунт, два тренери
   await db.insert(s.trainerClients).values([
     { trainerId: olena.id, clientId: maria.id, note: "Ціль: підготовка до напівмарафону" },
-    { trainerId: olena.id, clientId: ihor.id },
+    // Ігор тренується довше — індивідуальна тривалість 90 хв замість 60
+    { trainerId: olena.id, clientId: ihor.id, sessionDurationMinutes: 90 },
     { trainerId: olena.id, clientId: sofia.id, note: "Після травми коліна, без стрибків" },
     { trainerId: andrii.id, clientId: maria.id },
   ]);
@@ -150,6 +152,14 @@ async function main() {
     ])
     .returning();
   // Ігор платить за кожне тренування окремо — у нього немає пакета
+
+  // Андрій бере вихідний через 5 днів — у цей день запис закритий
+  await db.insert(s.timeOff).values({
+    trainerId: andrii.id,
+    startDate: addDays(today, 5),
+    endDate: addDays(today, 5),
+    note: "Змагання",
+  });
 
   /* ---------- Записи ---------- */
   // at(-2, "10:00") = позавчора о 10:00 за Києвом

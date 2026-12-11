@@ -5,9 +5,18 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 import { db } from "@/db";
-import { bookings, packages, trainerClients, trainerProfiles, users, type TrainerProfile } from "@/db/schema";
+import {
+  bookings,
+  packages,
+  timeOff,
+  trainerClients,
+  trainerProfiles,
+  users,
+  workingHours,
+  type TrainerProfile,
+} from "@/db/schema";
 import { isAdmin, requireSession } from "./session";
-import { currentMonthRange, todayInTimezone } from "./time";
+import { currentMonthRange, dateKeyInTimezone, todayInTimezone } from "./time";
 
 // cache() з React: у межах одного запиту layout і сторінка не ходять у базу двічі
 const getTrainerBySlug = cache(async (slug: string) => {
@@ -122,6 +131,7 @@ export async function getTrainerClients(trainer: TrainerProfile, clientId?: stri
         phone: users.phone,
         email: users.email,
         note: trainerClients.note,
+        sessionDurationMinutes: trainerClients.sessionDurationMinutes,
       })
       .from(trainerClients)
       .innerJoin(users, eq(users.id, trainerClients.clientId))
@@ -182,4 +192,39 @@ export async function getTrainerClientDetails(trainer: TrainerProfile, clientId:
   // Не клієнт цього тренера → для нього такої сторінки "не існує"
   if (!client) return null;
   return { client, packages: packageRows, upcoming, history };
+}
+
+// Сторінка «Налаштування»: тижневий графік і майбутні вихідні/відпустки
+// (з кількістю записів, які вже потрапили в ці дні)
+export async function getTrainerSettings(trainer: TrainerProfile) {
+  await connection();
+  const today = todayInTimezone(trainer.timezone);
+
+  const [hours, periods, upcoming] = await Promise.all([
+    db.select().from(workingHours).where(eq(workingHours.trainerId, trainer.id)),
+    db
+      .select()
+      .from(timeOff)
+      .where(and(eq(timeOff.trainerId, trainer.id), gte(timeOff.endDate, today)))
+      .orderBy(asc(timeOff.startDate)),
+    db
+      .select({ startsAt: bookings.startsAt })
+      .from(bookings)
+      .where(and(eq(bookings.trainerId, trainer.id), eq(bookings.status, "booked"), gte(bookings.startsAt, new Date()))),
+  ]);
+
+  const bookingDays = upcoming.map((b) => dateKeyInTimezone(b.startsAt, trainer.timezone));
+
+  return {
+    // "09:00:00" з PostgreSQL → "09:00" для полів <input type="time">
+    intervals: hours.map((h) => ({
+      weekday: h.weekday,
+      startTime: h.startTime.slice(0, 5),
+      endTime: h.endTime.slice(0, 5),
+    })),
+    timeOff: periods.map((p) => ({
+      ...p,
+      bookingsCount: bookingDays.filter((d) => p.startDate <= d && d <= p.endDate).length,
+    })),
+  };
 }

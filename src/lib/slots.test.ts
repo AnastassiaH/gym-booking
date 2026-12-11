@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildFreeSlots, isoWeekday } from "./slots";
+import { buildFreeSlots, isDayOff, isoWeekday } from "./slots";
 
 // 14.12.2026 — понеділок. "now" задаємо явно, щоб тести не залежали від сьогоднішньої дати.
 const MONDAY = "2026-12-14";
@@ -60,6 +60,71 @@ describe("buildFreeSlots", () => {
 
     const [summer] = buildFreeSlots({ ...base, today: "2026-07-06", now: new Date("2026-07-01T00:00:00Z") });
     expect(summer.slots[0].startsAt).toBe("2026-07-06T06:00:00.000Z");
+  });
+});
+
+describe("buildFreeSlots: гнучкий графік", () => {
+  it("дозволяє починати з кроком, меншим за тривалість (90 хв, крок 30)", () => {
+    const result = buildFreeSlots({ ...base, durationMinutes: 90, stepMinutes: 30 });
+    // 09:00–12:00: останній початок 10:30, бо тренування має закінчитися до 12:00
+    expect(times(result)).toEqual(["09:00", "09:30", "10:00", "10:30"]);
+  });
+
+  it("після запису о 09:30 найближчий вільний початок — коли запис закінчився", () => {
+    // Запис 09:30–11:00 за Києвом
+    const busy = [{ startsAt: new Date("2026-12-14T07:30:00Z"), endsAt: new Date("2026-12-14T09:00:00Z") }];
+    const result = buildFreeSlots({
+      ...base,
+      durationMinutes: 60,
+      stepMinutes: 30,
+      workingHours: [{ weekday: 1, startTime: "09:00", endTime: "13:00" }],
+      busy,
+    });
+    expect(times(result)).toEqual(["11:00", "11:30", "12:00"]);
+  });
+
+  it("враховує кілька проміжків за день (перерва на обід)", () => {
+    const result = buildFreeSlots({
+      ...base,
+      workingHours: [
+        // навмисно не по порядку — функція має сама їх відсортувати
+        { weekday: 1, startTime: "15:00", endTime: "17:00" },
+        { weekday: 1, startTime: "09:00", endTime: "11:00" },
+      ],
+    });
+    expect(times(result)).toEqual(["09:00", "10:00", "15:00", "16:00"]);
+  });
+
+  it("приймає час у форматі PostgreSQL (09:00:00)", () => {
+    const result = buildFreeSlots({
+      ...base,
+      workingHours: [{ weekday: 1, startTime: "09:00:00", endTime: "11:00:00" }],
+    });
+    expect(times(result)).toEqual(["09:00", "10:00"]);
+  });
+
+  it("пропускає дні вихідних і відпусток", () => {
+    const everyDay = [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, startTime: "09:00", endTime: "10:00" }));
+    const result = buildFreeSlots({
+      ...base,
+      days: 5, // пн 14.12 – пт 18.12
+      workingHours: everyDay,
+      timeOff: [
+        { startDate: "2026-12-15", endDate: "2026-12-16" }, // відпустка вт–ср
+        { startDate: "2026-12-18", endDate: "2026-12-18" }, // один вихідний у п'ятницю
+      ],
+    });
+    expect(result.map((d) => d.date)).toEqual(["2026-12-14", "2026-12-17"]);
+  });
+});
+
+describe("isDayOff", () => {
+  it("включає першу й останню дату періоду", () => {
+    const periods = [{ startDate: "2026-12-20", endDate: "2026-12-22" }];
+    expect(isDayOff("2026-12-19", periods)).toBe(false);
+    expect(isDayOff("2026-12-20", periods)).toBe(true);
+    expect(isDayOff("2026-12-22", periods)).toBe(true);
+    expect(isDayOff("2026-12-23", periods)).toBe(false);
   });
 });
 

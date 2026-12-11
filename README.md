@@ -29,6 +29,8 @@ Trainers manage their schedule, clients and training packages in one place. Clie
 - [x] Authentication with Better Auth: email + password, sessions in HttpOnly cookies
 - [ ] Google sign-in and password reset
 - [x] Profile page: name, phone and avatar upload (Vercel Blob, client-side resize, server-side file type check)
+- [x] Flexible trainer schedule: breaks during the day, booking step (15/30/60 min), days off and vacations, per-client session length
+- [x] Overlap protection in PostgreSQL with an exclusion constraint (`btree_gist`), not only in application code
 - [ ] Package management and payments: trainer creates packages, client reports a payment, trainer confirms it
 - [x] Roles: `super_admin`, `admin`, `trainer`, `client`, with server-side permission checks (trainer sees only their own dashboard)
 - [x] Role selection on sign-up and trainer onboarding (profile, session length, working hours)
