@@ -12,9 +12,16 @@ async function MyTrainers() {
   return (
     <>
       {trainers.length === 0 ? (
-        <p className="text-zinc-500">
-          Ви ще не записувалися до жодного тренера. Попросіть у свого тренера посилання на його сторінку запису.
-        </p>
+        <div className="rounded-2xl border border-dashed border-zinc-300 p-6 text-center dark:border-zinc-700">
+          <p className="text-zinc-500">Ви ще не записувалися до жодного тренера.</p>
+          <Link
+            href="/find"
+            className="mt-4 inline-block rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
+          >
+            Знайти тренера
+          </Link>
+          <p className="mt-3 text-xs text-zinc-500">Або попросіть у свого тренера посилання на його сторінку запису.</p>
+        </div>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2">
           {trainers.map((trainer) => (
@@ -50,7 +57,12 @@ async function MyTrainers() {
 export default function TrainersPage() {
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-12">
-      <h1 className="mb-8 text-3xl font-bold">Мої тренери</h1>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold">Мої тренери</h1>
+        <Link href="/find" className="text-sm font-medium text-emerald-600 hover:underline">
+          Знайти ще тренера →
+        </Link>
+      </div>
       <Suspense fallback={<p className="text-zinc-500">Завантаження…</p>}>
         <MyTrainers />
       </Suspense>

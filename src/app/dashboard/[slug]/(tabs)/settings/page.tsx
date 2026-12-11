@@ -20,6 +20,7 @@ async function Settings({ params }: { params: PageProps<"/dashboard/[slug]/setti
           specialization={trainer.specialization}
           slotDurationMinutes={trainer.slotDurationMinutes}
           slotStepMinutes={trainer.slotStepMinutes}
+          isPublic={trainer.isPublic}
           intervals={intervals}
         />
       </section>

@@ -16,6 +16,7 @@ type ScheduleFormProps = {
   specialization: string | null;
   slotDurationMinutes: number;
   slotStepMinutes: number;
+  isPublic: boolean;
   intervals: Interval[];
 };
 
@@ -106,6 +107,21 @@ export function ScheduleForm(props: ScheduleFormProps) {
           <span className="block text-xs text-zinc-500">З яким інтервалом клієнти можуть починати тренування.</span>
         </label>
       </div>
+
+      <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-zinc-300 p-4 dark:border-zinc-700">
+        <input
+          type="checkbox"
+          name="isPublic"
+          defaultChecked={props.isPublic}
+          className="mt-1 size-4 accent-emerald-600"
+        />
+        <span>
+          <span className="block text-sm font-medium">Показувати мене в каталозі «Знайти тренера»</span>
+          <span className="block text-xs text-zinc-500">
+            Нові клієнти зможуть знайти вас і записатися без посилання. Ваші нинішні клієнти бачать вас у будь-якому разі.
+          </span>
+        </span>
+      </label>
 
       <fieldset>
         <legend className="mb-1 text-sm font-medium">Робочі дні та години</legend>

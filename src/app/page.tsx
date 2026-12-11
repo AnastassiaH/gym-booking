@@ -90,6 +90,10 @@ function GuestWelcome() {
             Зареєструватися
           </Link>
         </div>
+
+        <Link href="/find" className="mt-6 inline-block text-sm text-emerald-600 hover:underline">
+          Переглянути тренерів →
+        </Link>
       </div>
     </div>
   );
