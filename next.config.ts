@@ -6,7 +6,11 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Аватарки зберігаються у Vercel Blob — дозволяємо next/image їх оптимізувати
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
+    remotePatterns: [
+      { protocol: "https", hostname: "*.public.blob.vercel-storage.com" },
+      // Фото профілю з Google
+      { protocol: "https", hostname: "lh3.googleusercontent.com" },
+    ],
   },
   turbopack: {
     rules: {

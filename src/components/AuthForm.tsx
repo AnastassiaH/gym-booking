@@ -26,7 +26,34 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [pending, setPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState<"client" | "trainer">("client");
+  const [googlePending, setGooglePending] = useState(false);
   const isLogin = mode === "login";
+
+  // Better Auth повертає на errorCallbackURL з ?error=... якщо вхід через Google не вдався
+  const oauthError = searchParams.get("error");
+  const oauthErrorMessage = oauthError
+    ? oauthError === "account_not_linked"
+      ? "Цей email уже зареєстрований з паролем. Увійдіть за допомогою пароля."
+      : "Не вдалося увійти через Google. Спробуйте ще раз."
+    : null;
+
+  // Вхід/реєстрація через Google: браузер піде на сторінку Google і повернеться назад.
+  // Новий тренер після реєстрації одразу потрапляє на анкету.
+  async function handleGoogle() {
+    setError(null);
+    setGooglePending(true);
+    const { error } = await authClient.signIn.social({
+      provider: "google",
+      callbackURL: next,
+      newUserCallbackURL: !isLogin && role === "trainer" ? "/onboarding" : next,
+      errorCallbackURL: isLogin ? "/login" : "/register",
+    });
+    // Сюди потрапляємо лише якщо перенаправлення не відбулося
+    if (error) {
+      setGooglePending(false);
+      setError("Вхід через Google зараз недоступний");
+    }
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -92,6 +119,24 @@ export function AuthForm({ mode }: AuthFormProps) {
         </fieldset>
       )}
 
+      <button
+        type="button"
+        onClick={handleGoogle}
+        disabled={googlePending || pending}
+        className="flex w-full items-center justify-center gap-3 rounded-lg border border-zinc-300 py-2 font-medium transition hover:border-zinc-400 disabled:opacity-60 dark:border-zinc-700 dark:hover:border-zinc-500"
+      >
+        <GoogleIcon />
+        {googlePending ? "Перенаправляємо…" : isLogin ? "Увійти через Google" : "Зареєструватися через Google"}
+      </button>
+
+      {oauthErrorMessage && !error && <p className="text-sm text-red-600">{oauthErrorMessage}</p>}
+
+      <div className="flex items-center gap-3 text-xs text-zinc-500" aria-hidden="true">
+        <span className="h-px flex-1 bg-zinc-300 dark:bg-zinc-700" />
+        або через email
+        <span className="h-px flex-1 bg-zinc-300 dark:bg-zinc-700" />
+      </div>
+
       {!isLogin && (
         <label className="block space-y-1">
           <span className="text-sm">Ім&apos;я</span>
@@ -148,6 +193,18 @@ export function AuthForm({ mode }: AuthFormProps) {
         </Link>
       </p>
     </form>
+  );
+}
+
+// Логотип Google у фірмових кольорах (так вимагають правила бренду Google для кнопок входу)
+function GoogleIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+    </svg>
   );
 }
 

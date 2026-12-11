@@ -27,7 +27,8 @@ Trainers manage their schedule, clients and training packages in one place. Clie
 
 ### 🛠 Roadmap
 - [x] Authentication with Better Auth: email + password, sessions in HttpOnly cookies
-- [ ] Google sign-in and password reset
+- [x] Google sign-in (OAuth 2.0 / OpenID Connect) with safe account linking
+- [ ] Password reset via email
 - [x] Profile page: name, phone and avatar upload (Vercel Blob, client-side resize, server-side file type check)
 - [x] Flexible trainer schedule: breaks during the day, booking step (15/30/60 min), days off and vacations, per-client session length
 - [x] Overlap protection in PostgreSQL with an exclusion constraint (`btree_gist`), not only in application code
