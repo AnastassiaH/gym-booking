@@ -6,23 +6,12 @@ import { z } from "zod";
 import { db } from "@/db";
 import { bookings, timeOff, trainerClients, trainerProfiles, workingHours } from "@/db/schema";
 import { durationSchema, intervalsSchema, stepSchema } from "@/lib/schedule";
-import { getSession, isAdmin } from "@/lib/session";
+import { findEditableTrainer } from "@/lib/trainer-access";
 import { todayInTimezone, zonedDateTime, addDays } from "@/lib/time";
 
 export type SettingsState = { status: "idle" | "success" | "error"; message: string };
 
 const error = (message: string): SettingsState => ({ status: "error", message });
-
-// Змінювати налаштування може лише сам тренер (або адмін). Перевіряємо в КОЖНІЙ дії:
-// серверна дія — публічний ендпоінт, її можна викликати в обхід інтерфейсу.
-async function findEditableTrainer(slug: string) {
-  const session = await getSession();
-  if (!session) return null;
-  const [trainer] = await db.select().from(trainerProfiles).where(eq(trainerProfiles.slug, slug));
-  if (!trainer) return null;
-  if (trainer.userId !== session.user.id && !isAdmin(session.user.role)) return null;
-  return trainer;
-}
 
 function revalidateTrainer(slug: string) {
   revalidatePath(`/dashboard/${slug}`, "layout"); // кабінет з усіма вкладками

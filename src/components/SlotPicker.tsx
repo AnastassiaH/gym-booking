@@ -15,6 +15,9 @@ type SlotPickerProps = {
   viewer: "guest" | "client" | "other"; // хто дивиться сторінку
   // Якщо передано — режим перенесення цього запису замість нового запису
   rescheduleBookingId?: string;
+  // Яка серверна дія переносить запис (за замовчуванням — перенесення клієнтом)
+  rescheduleAction?: (prev: BookingState, formData: FormData) => Promise<BookingState>;
+  personLabel?: string; // підпис у вікні підтвердження: "Тренер" або "Клієнт"
 };
 
 type SelectedSlot = { startsAt: string; label: string };
@@ -27,13 +30,21 @@ const formatDay = (date: string) =>
     new Date(`${date}T12:00:00Z`),
   );
 
-export function SlotPicker({ slug, trainerName, days, viewer, rescheduleBookingId }: SlotPickerProps) {
+export function SlotPicker({
+  slug,
+  trainerName,
+  days,
+  viewer,
+  rescheduleBookingId,
+  rescheduleAction = rescheduleBooking,
+  personLabel = "Тренер",
+}: SlotPickerProps) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [selected, setSelected] = useState<SelectedSlot | null>(null);
   // Той самий вибір слотів, але інша серверна дія
   const [state, formAction, pending] = useActionState(
-    rescheduleBookingId ? rescheduleBooking : bookSlot,
+    rescheduleBookingId ? rescheduleAction : bookSlot,
     initialState,
   );
 
@@ -140,7 +151,7 @@ export function SlotPicker({ slug, trainerName, days, viewer, rescheduleBookingI
             <input type="hidden" name="startsAt" value={selected.startsAt} />
             {rescheduleBookingId && <input type="hidden" name="bookingId" value={rescheduleBookingId} />}
             <p>
-              Тренер: <b>{trainerName}</b>
+              {personLabel}: <b>{trainerName}</b>
             </p>
             <p className="mt-1 text-xl font-bold capitalize text-zinc-900 dark:text-zinc-100">{selected.label}</p>
           </>

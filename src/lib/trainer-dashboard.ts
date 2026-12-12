@@ -15,7 +15,9 @@ import {
   workingHours,
   type TrainerProfile,
 } from "@/db/schema";
+import { getTrainerFreeSlots } from "./availability";
 import { isAdmin, requireSession } from "./session";
+import { lastMonths, percent } from "./stats";
 import { currentMonthRange, dateKeyInTimezone, todayInTimezone } from "./time";
 
 // cache() з React: у межах одного запиту layout і сторінка не ходять у базу двічі
@@ -226,5 +228,106 @@ export async function getTrainerSettings(trainer: TrainerProfile) {
       ...p,
       bookingsCount: bookingDays.filter((d) => p.startDate <= d && d <= p.endDate).length,
     })),
+  };
+}
+
+// Перенесення тренером: запис (лише свій, майбутній, активний) і вільні слоти під його тривалість
+export async function getTrainerBookingForReschedule(trainer: TrainerProfile, bookingId: string) {
+  await connection();
+  const [row] = await db
+    .select({ booking: bookings, clientName: users.name })
+    .from(bookings)
+    .innerJoin(users, eq(users.id, bookings.clientId))
+    .where(
+      and(
+        eq(bookings.id, bookingId),
+        eq(bookings.trainerId, trainer.id),
+        eq(bookings.status, "booked"),
+        gte(bookings.startsAt, new Date()),
+      ),
+    );
+  if (!row) return null;
+
+  const currentIso = row.booking.startsAt.toISOString();
+  const durationMinutes = Math.round((row.booking.endsAt.getTime() - row.booking.startsAt.getTime()) / 60_000);
+  const days = (await getTrainerFreeSlots(trainer, { excludeBookingId: bookingId, durationMinutes })).map((day) => ({
+    ...day,
+    slots: day.slots.filter((slot) => slot.startsAt !== currentIso),
+  }));
+
+  return { ...row, days };
+}
+
+// Статистика тренера: KPI, тренування по місяцях, завантаженість днів тижня.
+// Групуємо в часовому поясі тренера (AT TIME ZONE), інакше тренування о 00:30 за Києвом
+// потрапило б у попередній день чи місяць (в UTC це ще 22:30).
+export async function getTrainerStats(trainer: TrainerProfile) {
+  await connection();
+  const tz = trainer.timezone;
+  const now = new Date();
+  const months = lastMonths(todayInTimezone(tz), 6);
+  const day = 24 * 60 * 60 * 1000;
+  const since90 = new Date(now.getTime() - 90 * day);
+  const since30 = new Date(now.getTime() - 30 * day);
+  const nowIso = now.toISOString();
+
+  const localMonth = sql<string>`to_char(${bookings.startsAt} at time zone ${tz}, 'YYYY-MM')`;
+  const localWeekday = sql<number>`extract(isodow from ${bookings.startsAt} at time zone ${tz})`.mapWith(Number);
+
+  const [monthly, weekdays, [summary]] = await Promise.all([
+    db
+      .select({
+        month: localMonth,
+        attended: sql<number>`count(*) filter (where ${bookings.status} = 'booked' and ${bookings.startsAt} < ${nowIso}::timestamptz)`.mapWith(Number),
+        cancelled: sql<number>`count(*) filter (where ${bookings.status} = 'cancelled')`.mapWith(Number),
+      })
+      .from(bookings)
+      .where(and(eq(bookings.trainerId, trainer.id), sql`${localMonth} >= ${months[0]}`))
+      // GROUP BY 1 = за першою колонкою. Вираз з параметром ($1 у SELECT і $3 у GROUP BY)
+      // PostgreSQL вважав би різними виразами і видав би помилку
+      .groupBy(sql`1`),
+
+    // Дні тижня — лише відбуті тренування за останні 90 днів
+    db
+      .select({ weekday: localWeekday, count: sql<number>`count(*)`.mapWith(Number) })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.trainerId, trainer.id),
+          eq(bookings.status, "booked"),
+          gte(bookings.startsAt, since90),
+          sql`${bookings.startsAt} < ${nowIso}::timestamptz`,
+        ),
+      )
+      .groupBy(sql`1`),
+
+    db
+      .select({
+        upcoming: sql<number>`count(*) filter (where ${bookings.status} = 'booked' and ${bookings.startsAt} >= ${nowIso}::timestamptz)`.mapWith(Number),
+        activeClients: sql<number>`count(distinct ${bookings.clientId}) filter (where ${bookings.status} = 'booked' and ${bookings.startsAt} >= ${since30.toISOString()}::timestamptz)`.mapWith(Number),
+        attended90: sql<number>`count(*) filter (where ${bookings.status} = 'booked' and ${bookings.startsAt} >= ${since90.toISOString()}::timestamptz and ${bookings.startsAt} < ${nowIso}::timestamptz)`.mapWith(Number),
+        cancelled90: sql<number>`count(*) filter (where ${bookings.status} = 'cancelled' and ${bookings.startsAt} >= ${since90.toISOString()}::timestamptz)`.mapWith(Number),
+      })
+      .from(bookings)
+      .where(eq(bookings.trainerId, trainer.id)),
+  ]);
+
+  // Місяці без жодного тренування теж показуємо — нулем
+  const byMonth = months.map((month) => {
+    const row = monthly.find((m) => m.month === month);
+    return { month, attended: row?.attended ?? 0, cancelled: row?.cancelled ?? 0 };
+  });
+
+  return {
+    byMonth,
+    byWeekday: [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({
+      weekday,
+      count: weekdays.find((w) => w.weekday === weekday)?.count ?? 0,
+    })),
+    thisMonth: byMonth[5].attended,
+    lastMonth: byMonth[4].attended,
+    upcoming: summary.upcoming,
+    activeClients: summary.activeClients,
+    cancelRate: percent(summary.cancelled90, summary.attended90 + summary.cancelled90),
   };
 }

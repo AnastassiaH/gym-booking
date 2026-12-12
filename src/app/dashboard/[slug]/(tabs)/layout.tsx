@@ -22,6 +22,7 @@ async function DashboardHeader({ params }: { params: LayoutProps<"/dashboard/[sl
           { href: base, label: "Розклад" },
           { href: `${base}/clients`, label: "Клієнти" },
           { href: `${base}/history`, label: "Історія" },
+          { href: `${base}/stats`, label: "Статистика" },
           { href: `${base}/settings`, label: "Налаштування" },
         ]}
       />
