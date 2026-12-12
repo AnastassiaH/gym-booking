@@ -6,14 +6,19 @@ import { getSiteUrl } from "@/lib/site-url";
 import { getTrainerSchedule, requireTrainerAccess } from "@/lib/trainer-dashboard";
 
 // Вкладка «Розклад»: майбутні тренування по днях
-async function Schedule({ params }: { params: PageProps<"/dashboard/[slug]">["params"] }) {
-  const { slug } = await params;
+async function Schedule({ params, searchParams }: PageProps<"/dashboard/[slug]">) {
+  const [{ slug }, { moved }] = await Promise.all([params, searchParams]);
   const { trainer, isOwner } = await requireTrainerAccess(slug);
   const [bookings, siteUrl] = await Promise.all([getTrainerSchedule(trainer.id), getSiteUrl()]);
   const publicUrl = `${siteUrl}/t/${trainer.slug}`;
 
   return (
     <>
+      {moved && (
+        <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+          Тренування перенесено ✅ Клієнт отримає лист.
+        </p>
+      )}
       {isOwner && (
         <div className="mb-8 rounded-xl border border-emerald-500/40 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
           <p>Посилання для ваших клієнтів:</p>
@@ -39,7 +44,7 @@ async function Schedule({ params }: { params: PageProps<"/dashboard/[slug]">["pa
 export default function SchedulePage(props: PageProps<"/dashboard/[slug]">) {
   return (
     <Suspense fallback={<p className="text-zinc-500">Завантаження розкладу…</p>}>
-      <Schedule params={props.params} />
+      <Schedule params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }

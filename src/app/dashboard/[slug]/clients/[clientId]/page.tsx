@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar } from "@/components/Avatar";
 import { BackLink } from "@/components/BackLink";
+import { ClientNoteForm } from "@/components/ClientNoteForm";
 import { ClientSummary } from "@/components/ClientSummary";
 import { ClientDurationForm } from "@/components/settings/ClientDurationForm";
 import { TrainerBookingRow } from "@/components/TrainerBookingRow";
@@ -37,11 +38,12 @@ async function ClientDetails({ params }: { params: Params }) {
               {client.email}
             </a>
           </p>
-          {client.note && <p className="mt-2 text-sm text-zinc-500">📝 {client.note}</p>}
         </div>
       </header>
 
       <ClientSummary client={client} timezone={trainer.timezone} />
+
+      <ClientNoteForm slug={trainer.slug} clientId={client.id} note={client.note} />
 
       <ClientDurationForm
         slug={trainer.slug}
@@ -57,7 +59,7 @@ async function ClientDetails({ params }: { params: Params }) {
         ) : (
           <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
             {upcoming.map((booking) => (
-              <TrainerBookingRow key={booking.id} booking={booking} {...rowProps} />
+              <TrainerBookingRow key={booking.id} booking={booking} {...rowProps} withActions />
             ))}
           </ul>
         )}

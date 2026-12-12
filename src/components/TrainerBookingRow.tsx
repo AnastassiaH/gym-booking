@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { TrainerBooking } from "@/lib/trainer-dashboard";
 import { formatDateTime, formatTime } from "@/lib/time";
 import { Avatar } from "./Avatar";
+import { TrainerBookingActions } from "./TrainerBookingActions";
 
 type TrainerBookingRowProps = {
   booking: TrainerBooking;
@@ -10,11 +11,20 @@ type TrainerBookingRowProps = {
   // "time" — у розкладі, згрупованому по днях; "datetime" — у списках без групування
   show: "time" | "datetime";
   withClient?: boolean; // на сторінці клієнта ім'я не потрібне
+  withActions?: boolean; // кнопки «Перенести» / «Скасувати» для майбутніх записів
 };
 
 // Один запис у розкладі чи історії тренера
-export function TrainerBookingRow({ booking, timezone, slug, show, withClient = true }: TrainerBookingRowProps) {
+export function TrainerBookingRow({
+  booking,
+  timezone,
+  slug,
+  show,
+  withClient = true,
+  withActions = false,
+}: TrainerBookingRowProps) {
   const isPast = booking.startsAt < new Date();
+  const canChange = withActions && !isPast && booking.status === "booked";
 
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
@@ -33,6 +43,15 @@ export function TrainerBookingRow({ booking, timezone, slug, show, withClient = 
       )}
 
       <span className="text-sm text-zinc-500">{booking.packageId ? "з пакета" : "разове"}</span>
+
+      {canChange && (
+        <TrainerBookingActions
+          slug={slug}
+          bookingId={booking.id}
+          clientName={booking.clientName}
+          label={formatDateTime(booking.startsAt, timezone)}
+        />
+      )}
 
       {booking.status === "cancelled" ? (
         <Badge tone="muted">Скасовано</Badge>

@@ -29,7 +29,7 @@ export async function sendEmail({ to, subject, html, text }: Email) {
 }
 
 // Ім'я користувача вставляємо в HTML листа — екрануємо, щоб ніхто не підсунув свій HTML
-const escapeHtml = (value: string) =>
+export const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 // Простий лист з кнопкою: таблична верстка й inline-стилі, бо поштові клієнти не підтримують сучасний CSS

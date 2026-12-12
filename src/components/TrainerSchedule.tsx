@@ -29,7 +29,7 @@ export function TrainerSchedule({ bookings, timezone, slug }: TrainerSchedulePro
           </h3>
           <ul className="divide-y divide-zinc-200 rounded-2xl border border-zinc-300 px-4 dark:divide-zinc-800 dark:border-zinc-700">
             {dayBookings.map((booking) => (
-              <TrainerBookingRow key={booking.id} booking={booking} timezone={timezone} slug={slug} show="time" />
+              <TrainerBookingRow key={booking.id} booking={booking} timezone={timezone} slug={slug} show="time" withActions />
             ))}
           </ul>
         </section>
