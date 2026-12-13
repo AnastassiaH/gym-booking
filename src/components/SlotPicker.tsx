@@ -12,12 +12,16 @@ type SlotPickerProps = {
   slug: string;
   trainerName: string;
   days: DaySlots[];
-  viewer: "guest" | "client" | "other"; // хто дивиться сторінку
+  // хто дивиться сторінку; "blocked" — клієнт, якому тренер вимкнув самозапис
+  viewer: "guest" | "client" | "other" | "blocked";
   // Якщо передано — режим перенесення цього запису замість нового запису
   rescheduleBookingId?: string;
   // Яка серверна дія переносить запис (за замовчуванням — перенесення клієнтом)
   rescheduleAction?: (prev: BookingState, formData: FormData) => Promise<BookingState>;
   personLabel?: string; // підпис у вікні підтвердження: "Тренер" або "Клієнт"
+  // Дія для нового запису (за замовчуванням — клієнт записується сам) і додаткові поля форми
+  bookAction?: (prev: BookingState, formData: FormData) => Promise<BookingState>;
+  hiddenFields?: Record<string, string>;
 };
 
 type SelectedSlot = { startsAt: string; label: string };
@@ -38,13 +42,15 @@ export function SlotPicker({
   rescheduleBookingId,
   rescheduleAction = rescheduleBooking,
   personLabel = "Тренер",
+  bookAction = bookSlot,
+  hiddenFields = {},
 }: SlotPickerProps) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [selected, setSelected] = useState<SelectedSlot | null>(null);
   // Той самий вибір слотів, але інша серверна дія
   const [state, formAction, pending] = useActionState(
-    rescheduleBookingId ? rescheduleAction : bookSlot,
+    rescheduleBookingId ? rescheduleAction : bookAction,
     initialState,
   );
 
@@ -78,6 +84,11 @@ export function SlotPicker({
             зареєструйтеся
           </Link>
           .
+        </p>
+      )}
+      {viewer === "blocked" && (
+        <p className="rounded-lg bg-zinc-100 px-4 py-3 text-sm dark:bg-zinc-800">
+          Записатися онлайн до цього тренера не можна — домовтеся про час із тренером напряму.
         </p>
       )}
       {viewer === "other" && (
@@ -150,6 +161,9 @@ export function SlotPicker({
             <input type="hidden" name="slug" value={slug} />
             <input type="hidden" name="startsAt" value={selected.startsAt} />
             {rescheduleBookingId && <input type="hidden" name="bookingId" value={rescheduleBookingId} />}
+            {Object.entries(hiddenFields).map(([name, value]) => (
+              <input key={name} type="hidden" name={name} value={value} />
+            ))}
             <p>
               {personLabel}: <b>{trainerName}</b>
             </p>

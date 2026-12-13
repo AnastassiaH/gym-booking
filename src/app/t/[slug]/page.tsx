@@ -12,12 +12,14 @@ import { getSession } from "@/lib/session";
 async function TrainerPublicPage({ params }: { params: PageProps<"/t/[slug]">["params"] }) {
   const { slug } = await params;
   const session = await getSession();
-  const viewer = !session ? "guest" : session.user.role === "client" ? "client" : "other";
+  const role = !session ? "guest" : session.user.role === "client" ? "client" : "other";
 
   // Клієнту показуємо слоти під його тривалість тренувань (тренер може задати індивідуальну)
-  const data = await getTrainerPublicPage(slug, viewer === "client" ? session?.user.id : undefined);
+  const data = await getTrainerPublicPage(slug, role === "client" ? session?.user.id : undefined);
   if (!data) notFound();
-  const { trainer, days, durationMinutes } = data;
+  const { trainer, days, durationMinutes, selfBookingAllowed } = data;
+  // Клієнт, якому тренер вимкнув самозапис, бачить розклад, але записатися не може
+  const viewer = role === "client" && !selfBookingAllowed ? "blocked" : role;
 
   return (
     <>

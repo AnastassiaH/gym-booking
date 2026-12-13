@@ -60,7 +60,7 @@ export function ColumnChart({ title, description, columns, valueLabel }: ColumnC
 
         <div className="mt-2 flex gap-0.5" aria-hidden="true">
           {columns.map((column) => (
-            <span key={column.label} className="flex-1 text-center text-xs text-zinc-500 capitalize">
+            <span key={column.label} className="flex-1 text-center text-xs text-zinc-500">
               {column.label}
             </span>
           ))}
@@ -90,7 +90,7 @@ export function ColumnChart({ title, description, columns, valueLabel }: ColumnC
           <tbody>
             {columns.map((column) => (
               <tr key={column.label} className="border-t border-zinc-200 dark:border-zinc-800">
-                <td className="py-1 capitalize">{column.label}</td>
+                <td className="py-1">{column.label}</td>
                 <td className="py-1 text-right tabular-nums">{column.value}</td>
               </tr>
             ))}

@@ -15,8 +15,9 @@ import {
   workingHours,
   type TrainerProfile,
 } from "@/db/schema";
-import { getTrainerFreeSlots } from "./availability";
+import { getClientDuration, getTrainerFreeSlots } from "./availability";
 import { isAdmin, requireSession } from "./session";
+import { isOfflineEmail } from "./offline-clients";
 import { lastMonths, percent } from "./stats";
 import { currentMonthRange, dateKeyInTimezone, todayInTimezone } from "./time";
 
@@ -134,6 +135,7 @@ export async function getTrainerClients(trainer: TrainerProfile, clientId?: stri
         email: users.email,
         note: trainerClients.note,
         sessionDurationMinutes: trainerClients.sessionDurationMinutes,
+        selfBooking: trainerClients.selfBooking,
       })
       .from(trainerClients)
       .innerJoin(users, eq(users.id, trainerClients.clientId))
@@ -171,6 +173,7 @@ export async function getTrainerClients(trainer: TrainerProfile, clientId?: stri
 
     return {
       ...client,
+      isOffline: isOfflineEmail(client.email), // клієнт без акаунта, якого додав тренер
       attendedThisMonth: clientStats?.attendedThisMonth ?? 0,
       attendedTotal: clientStats?.attendedTotal ?? 0,
       upcoming: clientStats?.upcoming ?? 0,
@@ -330,4 +333,19 @@ export async function getTrainerStats(trainer: TrainerProfile) {
     activeClients: summary.activeClients,
     cancelRate: percent(summary.cancelled90, summary.attended90 + summary.cancelled90),
   };
+}
+
+// Запис клієнта тренером: вільні слоти під тривалість саме цього клієнта
+export async function getTrainerBookingForm(trainer: TrainerProfile, clientId: string) {
+  await connection();
+  const [client] = await db
+    .select({ name: users.name })
+    .from(trainerClients)
+    .innerJoin(users, eq(users.id, trainerClients.clientId))
+    .where(and(eq(trainerClients.trainerId, trainer.id), eq(trainerClients.clientId, clientId)));
+  if (!client) return null;
+
+  const durationMinutes = await getClientDuration(trainer, clientId);
+  const days = await getTrainerFreeSlots(trainer, { durationMinutes });
+  return { clientName: client.name, durationMinutes, days };
 }

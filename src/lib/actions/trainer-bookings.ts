@@ -8,11 +8,12 @@ import { z } from "zod";
 import { db } from "@/db";
 import { bookings, trainerClients, users, type TrainerProfile } from "@/db/schema";
 import type { BookingState } from "@/lib/actions/booking";
-import { isSlotAvailable } from "@/lib/availability";
+import { getClientDuration, isSlotAvailable } from "@/lib/availability";
 import { isSlotTakenError } from "@/lib/db-errors";
 import { buttonEmail, escapeHtml, sendEmail } from "@/lib/email";
 import { getSiteUrl } from "@/lib/site-url";
-import { formatDateTime } from "@/lib/time";
+import { findActivePackageId } from "@/lib/packages";
+import { formatDateTime, todayInTimezone } from "@/lib/time";
 import { findEditableTrainer } from "@/lib/trainer-access";
 
 // Майбутній активний запис САМЕ цього тренера (разом з контактами клієнта для листа)
@@ -140,4 +141,52 @@ export async function updateClientNote(_prev: NoteState, formData: FormData): Pr
 
   revalidatePath(`/dashboard/${slug}`, "layout");
   return { status: "success", message: "Збережено" };
+}
+
+// Тренер сам записує свого клієнта (зокрема клієнта без акаунта, який домовляється в Telegram)
+export async function trainerBookForClient(_prev: BookingState, formData: FormData): Promise<BookingState> {
+  const slug = String(formData.get("slug") ?? "");
+  const trainer = await findEditableTrainer(slug);
+  if (!trainer) return { status: "error", message: "Немає доступу" };
+
+  // Лише СВІЙ клієнт
+  const clientId = String(formData.get("clientId") ?? "");
+  const [client] = await db
+    .select({ name: users.name, email: users.email })
+    .from(trainerClients)
+    .innerJoin(users, eq(users.id, trainerClients.clientId))
+    .where(and(eq(trainerClients.trainerId, trainer.id), eq(trainerClients.clientId, clientId)));
+  if (!client) return { status: "error", message: "Це не ваш клієнт" };
+
+  const startsAt = new Date(String(formData.get("startsAt") ?? ""));
+  if (Number.isNaN(startsAt.getTime())) return { status: "error", message: "Некоректний час" };
+
+  const durationMinutes = await getClientDuration(trainer, clientId);
+  if (!(await isSlotAvailable(trainer, startsAt, { durationMinutes }))) {
+    return { status: "error", message: "Цей час уже недоступний. Оберіть інший" };
+  }
+
+  const packageId = await findActivePackageId(trainer.id, clientId, todayInTimezone(trainer.timezone));
+  try {
+    await db.insert(bookings).values({
+      trainerId: trainer.id,
+      clientId,
+      packageId,
+      startsAt,
+      endsAt: new Date(startsAt.getTime() + durationMinutes * 60_000),
+    });
+  } catch (error) {
+    if (isSlotTakenError(error)) return { status: "error", message: "Цей час щойно зайняли. Оберіть інший" };
+    throw error;
+  }
+
+  // Клієнт з акаунтом отримає лист; клієнту без акаунта sendEmail нічого не шле
+  await notifyClient(
+    client,
+    "Вас записано на тренування — Gym Booking",
+    `Тренер записав вас на тренування <b>${escapeHtml(formatDateTime(startsAt, trainer.timezone))}</b>.`,
+  );
+
+  revalidateBookingPages(slug);
+  redirect(`/dashboard/${slug}/clients/${clientId}?booked=1`);
 }

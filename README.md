@@ -35,6 +35,7 @@ Trainers manage their schedule, clients and training packages in one place. Clie
 - [x] Overlap protection in PostgreSQL with an exclusion constraint (`btree_gist`), not only in application code
 - [x] Trainer actions: cancel or reschedule a client session (client gets an email), private notes about clients
 - [x] Trainer statistics: KPI tiles and accessible charts (sessions per month, busiest weekdays)
+- [x] Offline clients: trainer adds clients without an account, books sessions for them, and can turn off self-booking per client
 - [ ] Package management and payments: trainer creates packages, client reports a payment, trainer confirms it
 - [x] Roles: `super_admin`, `admin`, `trainer`, `client`, with server-side permission checks (trainer sees only their own dashboard)
 - [x] Role selection on sign-up and trainer onboarding (profile, session length, working hours)
