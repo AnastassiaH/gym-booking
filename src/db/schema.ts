@@ -170,6 +170,8 @@ export const trainerClients = pgTable(
     note: text("note"),
     // Індивідуальна тривалість тренувань цього клієнта, хв; null — як у тренера за замовчуванням
     sessionDurationMinutes: integer("session_duration_minutes"),
+    // Чи може клієнт сам записуватися й переносити тренування на сайті (тренер може вимкнути)
+    selfBooking: boolean("self_booking").notNull().default(true),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("trainer_clients_pair_idx").on(t.trainerId, t.clientId)],

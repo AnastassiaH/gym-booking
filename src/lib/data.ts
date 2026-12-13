@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { db } from "@/db";
 import { accounts, bookings, packages, trainerClients, trainerProfiles, users } from "@/db/schema";
 import { getClientDuration, getTrainerFreeSlots } from "./availability";
+import { canSelfBook } from "./self-booking";
 import { todayInTimezone } from "./time";
 
 // Список тренерів для головної сторінки
@@ -88,9 +89,11 @@ export async function getTrainerPublicPage(slug: string, clientId?: string) {
 
   if (!trainer) return null;
 
-  const durationMinutes = clientId ? await getClientDuration(trainer, clientId) : trainer.slotDurationMinutes;
+  const [durationMinutes, selfBookingAllowed] = clientId
+    ? await Promise.all([getClientDuration(trainer, clientId), canSelfBook(trainer.id, clientId)])
+    : [trainer.slotDurationMinutes, true];
   const days = await getTrainerFreeSlots(trainer, { durationMinutes });
-  return { trainer, days, durationMinutes };
+  return { trainer, days, durationMinutes, selfBookingAllowed };
 }
 
 // Кабінет клієнта. Кожна вкладка читає лише свої дані.

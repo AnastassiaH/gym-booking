@@ -4,6 +4,7 @@
 // EMAIL_FROM — адреса відправника, підтверджена в Brevo (Senders).
 // Без цих змінних лист просто виводиться в термінал (зручно для розробки).
 import nodemailer, { type Transporter } from "nodemailer";
+import { isOfflineEmail } from "./offline-clients";
 
 type Email = { to: string; subject: string; html: string; text: string };
 
@@ -20,6 +21,8 @@ function getTransporter() {
 }
 
 export async function sendEmail({ to, subject, html, text }: Email) {
+  // Клієнтам без акаунта (технічна адреса .invalid) листів не шлемо
+  if (isOfflineEmail(to)) return;
   const smtp = getTransporter();
   if (!smtp) {
     console.log(`\n📧 [лист не надіслано: немає SMTP_USER/SMTP_KEY/EMAIL_FROM]\nКому: ${to}\nТема: ${subject}\n${text}\n`);

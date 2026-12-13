@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Avatar } from "@/components/Avatar";
 import { BackLink } from "@/components/BackLink";
 import { ClientNoteForm } from "@/components/ClientNoteForm";
 import { ClientSummary } from "@/components/ClientSummary";
+import { SelfBookingToggle } from "@/components/SelfBookingToggle";
 import { ClientDurationForm } from "@/components/settings/ClientDurationForm";
 import { TrainerBookingRow } from "@/components/TrainerBookingRow";
 import { getTrainerClientDetails, isPackageActive, requireTrainerAccess } from "@/lib/trainer-dashboard";
@@ -12,8 +14,8 @@ import { formatDate, todayInTimezone } from "@/lib/time";
 type Params = PageProps<"/dashboard/[slug]/clients/[clientId]">["params"];
 
 // Сторінка одного клієнта в кабінеті тренера
-async function ClientDetails({ params }: { params: Params }) {
-  const { slug, clientId } = await params;
+async function ClientDetails({ params, searchParams }: PageProps<"/dashboard/[slug]/clients/[clientId]">) {
+  const [{ slug, clientId }, { booked }] = await Promise.all([params, searchParams]);
   const { trainer } = await requireTrainerAccess(slug);
   const data = await getTrainerClientDetails(trainer, clientId);
   if (!data) notFound();
@@ -24,19 +26,34 @@ async function ClientDetails({ params }: { params: Params }) {
 
   return (
     <div className="space-y-10">
+      {booked && (
+        <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+          Клієнта записано на тренування ✅
+        </p>
+      )}
       <header className="flex items-start gap-4">
         <Avatar name={client.name} image={client.image} size={72} />
         <div>
-          <h1 className="text-3xl font-bold">{client.name}</h1>
+          <h1 className="flex flex-wrap items-center gap-3 text-3xl font-bold">
+            {client.name}
+            {client.isOffline && (
+              <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-normal text-zinc-500 dark:bg-zinc-800">
+                без акаунта
+              </span>
+            )}
+          </h1>
           <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
             {client.phone && (
               <a href={`tel:${client.phone}`} className="text-emerald-600 hover:underline">
                 {client.phone}
               </a>
             )}
-            <a href={`mailto:${client.email}`} className="text-emerald-600 hover:underline">
-              {client.email}
-            </a>
+            {/* У клієнта без акаунта лише технічна адреса — не показуємо її */}
+            {!client.isOffline && (
+              <a href={`mailto:${client.email}`} className="text-emerald-600 hover:underline">
+                {client.email}
+              </a>
+            )}
           </p>
         </div>
       </header>
@@ -44,6 +61,10 @@ async function ClientDetails({ params }: { params: Params }) {
       <ClientSummary client={client} timezone={trainer.timezone} />
 
       <ClientNoteForm slug={trainer.slug} clientId={client.id} note={client.note} />
+
+      {!client.isOffline && (
+        <SelfBookingToggle slug={trainer.slug} clientId={client.id} enabled={client.selfBooking} />
+      )}
 
       <ClientDurationForm
         slug={trainer.slug}
@@ -53,7 +74,15 @@ async function ClientDetails({ params }: { params: Params }) {
       />
 
       <section>
-        <h2 className="mb-2 text-xl font-semibold">Заплановані тренування</h2>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold">Заплановані тренування</h2>
+          <Link
+            href={`/dashboard/${trainer.slug}/clients/${client.id}/book`}
+            className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-700"
+          >
+            Записати на тренування
+          </Link>
+        </div>
         {upcoming.length === 0 ? (
           <p className="text-zinc-500">Немає запланованих тренувань.</p>
         ) : (
@@ -132,7 +161,7 @@ export default function ClientPage(props: PageProps<"/dashboard/[slug]/clients/[
       </Suspense>
       <main className="mx-auto w-full max-w-3xl px-6 pt-6 pb-12">
         <Suspense fallback={<p className="text-zinc-500">Завантаження…</p>}>
-          <ClientDetails params={props.params} />
+          <ClientDetails params={props.params} searchParams={props.searchParams} />
         </Suspense>
       </main>
     </>

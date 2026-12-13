@@ -15,7 +15,13 @@ export function ClientRow({ client, slug, timezone }: { client: DashboardClient;
       >
         <Avatar name={client.name} image={client.image} size={44} />
         <div className="min-w-0 flex-1">
-          <p className="font-semibold">{client.name}</p>
+          <p className="flex flex-wrap items-center gap-2 font-semibold">
+            {client.name}
+            {client.isOffline && <span className="text-xs font-normal text-zinc-500">· без акаунта</span>}
+            {!client.isOffline && !client.selfBooking && (
+              <span className="text-xs font-normal text-zinc-500">· записуєте ви</span>
+            )}
+          </p>
           <p className="mt-1 text-sm text-zinc-500">
             Наступне: {client.nextSession ? formatDateTime(client.nextSession, timezone) : "не заплановано"}
           </p>

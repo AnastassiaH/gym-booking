@@ -8,6 +8,7 @@ import { bookings, trainerProfiles } from "@/db/schema";
 import type { BookingState } from "@/lib/actions/booking";
 import { isSlotAvailable } from "@/lib/availability";
 import { isSlotTakenError } from "@/lib/db-errors";
+import { canSelfBook } from "@/lib/self-booking";
 import { getSession } from "@/lib/session";
 
 // Спільна перевірка: увійшов клієнт, і запис справді його, активний і ще не минув.
@@ -54,6 +55,11 @@ export async function rescheduleBooking(_prev: BookingState, formData: FormData)
 
   const [trainer] = await db.select().from(trainerProfiles).where(eq(trainerProfiles.id, booking.trainerId));
   if (!trainer) return { status: "error", message: "Тренера не знайдено" };
+
+  // Якщо тренер вимкнув самозапис — переносити теж лише через тренера (скасувати можна завжди)
+  if (!(await canSelfBook(trainer.id, booking.clientId))) {
+    return { status: "error", message: "Перенести тренування можна лише через тренера" };
+  }
 
   // Тривалість лишається тією ж, що й у запису; власний запис не вважаємо зайнятим часом
   const durationMs = booking.endsAt.getTime() - booking.startsAt.getTime();

@@ -1,10 +1,12 @@
 "use server";
 
-import { and, count, eq, gte, isNull, or } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { bookings, packages, trainerClients, trainerProfiles } from "@/db/schema";
+import { bookings, trainerClients, trainerProfiles } from "@/db/schema";
 import { getClientDuration, isSlotAvailable } from "@/lib/availability";
 import { isSlotTakenError } from "@/lib/db-errors";
+import { findActivePackageId } from "@/lib/packages";
+import { canSelfBook } from "@/lib/self-booking";
 import { getSession } from "@/lib/session";
 import { formatDateTime, todayInTimezone } from "@/lib/time";
 
@@ -27,6 +29,11 @@ export async function bookSlot(_prev: BookingState, formData: FormData): Promise
   const [trainer] = await db.select().from(trainerProfiles).where(eq(trainerProfiles.slug, slug));
   if (!trainer) return { status: "error", message: "Тренера не знайдено" };
 
+  // Тренер міг вимкнути самозапис для цього клієнта — перевіряємо на сервері
+  if (!(await canSelfBook(trainer.id, clientId))) {
+    return { status: "error", message: "Запис до цього тренера — лише через самого тренера" };
+  }
+
   // 3. Перевіряємо на СЕРВЕРІ, що цей слот справді існує і вільний — з урахуванням
   //    тривалості саме цього клієнта. Дані з форми можна підробити, тому довіряти браузеру не можна.
   const durationMinutes = await getClientDuration(trainer, clientId);
@@ -37,19 +44,7 @@ export async function bookSlot(_prev: BookingState, formData: FormData): Promise
   const today = todayInTimezone(trainer.timezone);
 
   // 4. Активний пакет клієнта в цього тренера (якщо є) — з нього спишеться тренування
-  const activePackages = await db
-    .select({ id: packages.id, total: packages.totalSessions, used: count(bookings.id) })
-    .from(packages)
-    .leftJoin(bookings, and(eq(bookings.packageId, packages.id), eq(bookings.status, "booked")))
-    .where(
-      and(
-        eq(packages.trainerId, trainer.id),
-        eq(packages.clientId, clientId),
-        or(isNull(packages.validUntil), gte(packages.validUntil, today)),
-      ),
-    )
-    .groupBy(packages.id);
-  const packageId = activePackages.find((p) => p.used < p.total)?.id ?? null;
+  const packageId = await findActivePackageId(trainer.id, clientId, today);
 
   // 5. Зберігаємо запис
   try {
