@@ -144,3 +144,6 @@
 
 ## Листи тренеру
 - `lib/notify-trainer.ts`: notifyTrainer + тексти `trainerEmails` (booked / cancelled / moved). Викликаються з bookSlot, cancelBooking, rescheduleBooking; лист надсилається через after(), посилання веде на тиждень із тренуванням.
+
+## E2E
+- Playwright: `e2e/*.spec.ts`, конфіг `playwright.config.ts` (webServer = npm run dev, workers: 1 — демо-акаунт спільний). Тести не створюють реальних даних. У CI поки не запускаються (потрібен доступ до бази).
