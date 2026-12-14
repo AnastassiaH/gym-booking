@@ -1,6 +1,6 @@
 // Дані для кабінету тренера (лише сервер).
 // Кожна сторінка кабінету спершу викликає requireTrainerAccess — перевірка прав на сервері.
-import { and, asc, desc, eq, getTableColumns, gte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, gte, lt, sql } from "drizzle-orm";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
@@ -19,7 +19,8 @@ import { getClientDuration, getTrainerFreeSlots } from "./availability";
 import { isAdmin, requireSession } from "./session";
 import { isOfflineEmail } from "./offline-clients";
 import { lastMonths, percent } from "./stats";
-import { currentMonthRange, dateKeyInTimezone, todayInTimezone } from "./time";
+import { buildWeek, minutesInTimezone } from "./week";
+import { addDays, currentMonthRange, dateKeyInTimezone, todayInTimezone, zonedDateTime } from "./time";
 
 // cache() з React: у межах одного запиту layout і сторінка не ходять у базу двічі
 const getTrainerBySlug = cache(async (slug: string) => {
@@ -364,4 +365,50 @@ export async function getPendingPayments(trainerId: string) {
     .innerJoin(users, eq(users.id, packages.clientId))
     .where(and(eq(packages.trainerId, trainerId), eq(packages.paymentStatus, "pending")))
     .orderBy(asc(packages.paymentReportedAt));
+}
+
+// Тиждень тренера для календаря: записи, робочі години, перерви, вихідні й вільний час
+export async function getTrainerWeek(trainer: TrainerProfile, weekStart: string) {
+  await connection();
+  const weekEnd = addDays(weekStart, 7);
+  const rangeStart = zonedDateTime(weekStart, "00:00", trainer.timezone);
+  const rangeEnd = zonedDateTime(weekEnd, "00:00", trainer.timezone);
+
+  const [hours, periods, rows] = await Promise.all([
+    db.select().from(workingHours).where(eq(workingHours.trainerId, trainer.id)),
+    db
+      .select({ startDate: timeOff.startDate, endDate: timeOff.endDate, note: timeOff.note })
+      .from(timeOff)
+      .where(and(eq(timeOff.trainerId, trainer.id), gte(timeOff.endDate, weekStart), lt(timeOff.startDate, weekEnd))),
+    db
+      .select({
+        id: bookings.id,
+        startsAt: bookings.startsAt,
+        endsAt: bookings.endsAt,
+        clientId: users.id,
+        clientName: users.name,
+      })
+      .from(bookings)
+      .innerJoin(users, eq(users.id, bookings.clientId))
+      .where(
+        and(
+          eq(bookings.trainerId, trainer.id),
+          eq(bookings.status, "booked"),
+          gte(bookings.startsAt, rangeStart),
+          lt(bookings.startsAt, rangeEnd),
+        ),
+      ),
+  ]);
+
+  const now = new Date();
+  return buildWeek({
+    weekStart,
+    today: todayInTimezone(trainer.timezone),
+    nowMinutes: minutesInTimezone(now, trainer.timezone),
+    minFreeMinutes: trainer.slotDurationMinutes,
+    workingHours: hours,
+    timeOff: periods,
+    bookings: rows,
+    timeZone: trainer.timezone,
+  });
 }
