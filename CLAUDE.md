@@ -129,3 +129,9 @@
 - Дії — `src/lib/actions/packages.ts`: createPackage, changePaymentStatus (тренер: confirm/reject/revoke), reportPayment (клієнт).
 - Зміна статусу — compare-and-set: `UPDATE ... WHERE payment_status = <очікуваний>`; 0 рядків = хтось уже змінив.
 - `is_paid` — застаріла колонка (expand-contract). Не використовувати; видалити окремим PR після `npm run db:migrate:payment` на проді.
+
+## Тижневий календар тренера
+- Вкладка «Розклад»: за замовчуванням тиждень (`?week=YYYY-MM-DD`, будь-яка дата зводиться до понеділка), `?view=list` — старий список.
+- Логіка — чиста функція `buildWeek` у `src/lib/week.ts` (тести); дані — `getTrainerWeek`; вигляд — `components/WeekSchedule.tsx`.
+- Головна для гостя використовує той самий `WeekSchedule` з демо-даними (`components/home/WeekPreview.tsx`), щоб лендинг збігався з реальним кабінетом.
+- Шрифти: Manrope (текст), Unbounded (`font-display`, заголовки лендингу).
