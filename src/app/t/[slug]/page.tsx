@@ -26,7 +26,7 @@ async function TrainerPublicPage({ params }: { params: PageProps<"/t/[slug]">["p
       <header className="mb-8 flex items-center gap-4">
         <Avatar name={trainer.name} image={trainer.image} size={72} />
         <div>
-          <h1 className="font-display font-display text-2xl font-bold tracking-tight tracking-tight sm:text-3xl">{trainer.name}</h1>
+          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{trainer.name}</h1>
           <p className="mt-1 text-zinc-500">
             {trainer.specialization ? `${trainer.specialization} · ` : ""}тренування {formatDuration(durationMinutes)}
           </p>

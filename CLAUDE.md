@@ -147,3 +147,11 @@
 
 ## E2E
 - Playwright: `e2e/*.spec.ts`, конфіг `playwright.config.ts` (webServer = npm run dev, workers: 1 — демо-акаунт спільний). Тести не створюють реальних даних. У CI поки не запускаються (потрібен доступ до бази).
+
+## Адмін-панель
+- `/admin` (вкладки «Огляд», «Користувачі»), доступ — `requireAdmin` (admin, super_admin). Після входу адмін потрапляє сюди (`getHomePath`).
+- Права — чисті функції `canBan` / `canChangeRole` у `lib/admin-permissions.ts` (тести). Сервер перевіряє їх у `lib/actions/admin.ts`, UI лише ховає кнопки.
+- Блокування: `users.banned` + видалення всіх сесій; `databaseHooks.session.create.before` в auth.ts не дає створити нову сесію (пароль і Google).
+- Права адміна — окрема колонка `users.admin_role` (null / admin / super_admin), роль (client/trainer) не змінюється: адмін зберігає свій кабінет і має ще «Адмін-панель» у шапці. Видає й забирає права лише супер-адмін (`canSetAdmin`).
+- `adminLevel()` / `isAdmin()` (`lib/session-utils.ts`) враховують і стару роль admin/super_admin у колонці role — до запуску `npm run db:migrate:admin`. Після міграції на проді прибрати admin/super_admin з USER_ROLES окремим PR (contract).
+- Технічні акаунти (`.invalid`: офлайн-клієнти, демо) у статистиці й списках не показуються.
