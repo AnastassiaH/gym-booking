@@ -1,5 +1,6 @@
 import type { DashboardClient } from "@/lib/trainer-dashboard";
 import { formatDate, formatDateTime } from "@/lib/time";
+import { PaymentBadge } from "./packages/PaymentBadge";
 
 type ClientSummaryProps = {
   client: DashboardClient;
@@ -31,7 +32,11 @@ export function ClientSummary({ client, timezone }: ClientSummaryProps) {
               {pkg.validUntil ? ` · діє до ${formatDate(pkg.validUntil)}` : " · без терміну"}
             </p>
             <ProgressBar used={pkg.used} total={pkg.totalSessions} />
-            {!pkg.isPaid && <p className="mt-1 text-amber-600">⚠️ Пакет ще не оплачено</p>}
+            {pkg.paymentStatus !== "paid" && (
+              <div className="mt-2">
+                <PaymentBadge status={pkg.paymentStatus} />
+              </div>
+            )}
           </>
         ) : (
           <p className="text-zinc-500">Без пакета · оплата за кожне тренування</p>

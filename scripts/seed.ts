@@ -129,7 +129,7 @@ async function main() {
         validFrom: monthStart,
         validUntil: monthEnd,
         priceUah: 4800,
-        isPaid: true,
+        paymentStatus: "paid",
       },
       // Софія в Олени: 12 тренувань на 2 місяці, ще не оплачено
       {
@@ -140,7 +140,7 @@ async function main() {
         validFrom: addDays(today, -3),
         validUntil: addDays(today, 57),
         priceUah: 6600,
-        isPaid: false,
+        paymentStatus: "unpaid",
       },
       // Марія в Андрія: 10 тренувань без обмеження в часі
       {
@@ -150,7 +150,7 @@ async function main() {
         totalSessions: 10,
         validFrom: addDays(today, -20),
         priceUah: 7000,
-        isPaid: true,
+        paymentStatus: "paid",
       },
     ])
     .returning();

@@ -27,7 +27,8 @@ export function ClientRow({ client, slug, timezone }: { client: DashboardClient;
           </p>
           <p className="text-sm text-zinc-500">
             {pkg ? `Пакет: залишилось ${pkg.remaining} з ${pkg.totalSessions}` : "Без пакета"}
-            {pkg && !pkg.isPaid && <span className="text-amber-600"> · не оплачено</span>}
+            {pkg && pkg.paymentStatus === "unpaid" && <span className="text-amber-700 dark:text-amber-400"> · не оплачено</span>}
+            {client.paymentPending && <span className="text-sky-700 dark:text-sky-400"> · повідомив(ла) про оплату</span>}
           </p>
         </div>
         <span aria-hidden="true" className="text-xl text-zinc-400">

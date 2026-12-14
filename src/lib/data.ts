@@ -158,9 +158,12 @@ export async function getClientPackages(clientId: string) {
     .groupBy(packages.id, users.name);
 
   const today = todayInTimezone();
+  // Активні пакети, а також ще не оплачені (навіть якщо тренування вже використано — оплатити треба)
   return rows
     .map((p) => ({ ...p, remaining: p.totalSessions - p.used }))
-    .filter((p) => p.remaining > 0 && (p.validUntil === null || p.validUntil >= today));
+    .filter(
+      (p) => (p.remaining > 0 && (p.validUntil === null || p.validUntil >= today)) || p.paymentStatus !== "paid",
+    );
 }
 
 export type ClientBooking = Awaited<ReturnType<typeof getClientUpcoming>>[number];

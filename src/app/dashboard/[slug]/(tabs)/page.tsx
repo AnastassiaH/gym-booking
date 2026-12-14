@@ -3,13 +3,17 @@ import { Suspense } from "react";
 import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { TrainerSchedule } from "@/components/TrainerSchedule";
 import { getSiteUrl } from "@/lib/site-url";
-import { getTrainerSchedule, requireTrainerAccess } from "@/lib/trainer-dashboard";
+import { getPendingPayments, getTrainerSchedule, requireTrainerAccess } from "@/lib/trainer-dashboard";
 
 // Вкладка «Розклад»: майбутні тренування по днях
 async function Schedule({ params, searchParams }: PageProps<"/dashboard/[slug]">) {
   const [{ slug }, { moved }] = await Promise.all([params, searchParams]);
   const { trainer, isOwner } = await requireTrainerAccess(slug);
-  const [bookings, siteUrl] = await Promise.all([getTrainerSchedule(trainer.id), getSiteUrl()]);
+  const [bookings, siteUrl, pendingPayments] = await Promise.all([
+    getTrainerSchedule(trainer.id),
+    getSiteUrl(),
+    getPendingPayments(trainer.id),
+  ]);
   const publicUrl = `${siteUrl}/t/${trainer.slug}`;
 
   return (
@@ -18,6 +22,21 @@ async function Schedule({ params, searchParams }: PageProps<"/dashboard/[slug]">
         <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
           Тренування перенесено ✅ Клієнт отримає лист.
         </p>
+      )}
+      {pendingPayments.length > 0 && (
+        <div role="status" className="mb-4 rounded-xl border border-sky-500/40 bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:bg-sky-950 dark:text-sky-100">
+          <p className="font-medium">Клієнти повідомили про оплату — перевірте й підтвердіть:</p>
+          <ul className="mt-1 space-y-0.5">
+            {pendingPayments.map((p) => (
+              <li key={p.packageId}>
+                <Link href={`/dashboard/${trainer.slug}/clients/${p.clientId}/packages`} className="underline">
+                  {p.clientName}
+                </Link>{" "}
+                — пакет на {p.totalSessions} тренувань{p.priceUah !== null && `, ${p.priceUah} грн`}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {isOwner && (
         <div className="mb-8 rounded-xl border border-emerald-500/40 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">

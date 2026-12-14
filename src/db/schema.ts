@@ -186,6 +186,12 @@ export const trainerClients = pgTable(
 // no_expiry   — N тренувань без обмеження в часі
 export const packageKind = pgEnum("package_kind", ["with_expiry", "no_expiry"]);
 
+// Статус оплати пакета: не оплачено → клієнт повідомив про оплату (очікує підтвердження) → оплачено.
+// Хто й які переходи може робити — src/lib/payment.ts
+export const PAYMENT_STATUSES = ["unpaid", "pending", "paid"] as const;
+export const paymentStatus = pgEnum("payment_status", PAYMENT_STATUSES);
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
 export const packages = pgTable("packages", {
   id: uuid("id").primaryKey().defaultRandom(),
   trainerId: uuid("trainer_id")
@@ -200,6 +206,12 @@ export const packages = pgTable("packages", {
   // Для with_expiry — остання дата, коли можна використати пакет
   validUntil: date("valid_until"),
   priceUah: integer("price_uah"),
+  paymentStatus: paymentStatus("payment_status").notNull().default("unpaid"),
+  // Коли клієнт натиснув «Я оплатив(ла)» і коли тренер підтвердив оплату
+  paymentReportedAt: timestamp("payment_reported_at", { withTimezone: true }),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+  // @deprecated Стара колонка, замінена на paymentStatus. Лишається до наступного релізу:
+  // міграція "expand → migrate → contract" — спершу додаємо нове, переносимо дані, і лише потім видаляємо старе.
   isPaid: boolean("is_paid").notNull().default(false),
   createdAt: createdAt(),
 });

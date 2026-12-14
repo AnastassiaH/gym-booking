@@ -97,7 +97,7 @@ export async function getTrainerHistory(trainerId: string, clientId?: string) {
 }
 
 // Пакети з кількістю використаних тренувань (скасовані не рахуються)
-async function getTrainerPackages(trainerId: string, clientId?: string) {
+export async function getTrainerPackages(trainerId: string, clientId?: string) {
   const rows = await db
     .select({
       ...getTableColumns(packages),
@@ -174,6 +174,8 @@ export async function getTrainerClients(trainer: TrainerProfile, clientId?: stri
     return {
       ...client,
       isOffline: isOfflineEmail(client.email), // клієнт без акаунта, якого додав тренер
+      // Клієнт натиснув «Я оплатив(ла)» — тренеру треба підтвердити
+      paymentPending: packageRows.some((p) => p.clientId === client.id && p.paymentStatus === "pending"),
       attendedThisMonth: clientStats?.attendedThisMonth ?? 0,
       attendedTotal: clientStats?.attendedTotal ?? 0,
       upcoming: clientStats?.upcoming ?? 0,
@@ -186,18 +188,15 @@ export async function getTrainerClients(trainer: TrainerProfile, clientId?: stri
 export type DashboardClient = Awaited<ReturnType<typeof getTrainerClients>>[number];
 
 // Сторінка одного клієнта: статистика, усі пакети, розклад і історія саме з цим тренером
-export async function getTrainerClientDetails(trainer: TrainerProfile, clientId: string) {
-  const [[client], packageRows, upcoming, history] = await Promise.all([
-    getTrainerClients(trainer, clientId),
-    getTrainerPackages(trainer.id, clientId),
-    getTrainerSchedule(trainer.id, clientId),
-    getTrainerHistory(trainer.id, clientId),
-  ]);
-
+// Сторінка клієнта (layout + вкладки): доступ тренера і сам клієнт.
+// cache(): layout і вкладка в одному запиті не роблять перевірку двічі.
+export const requireTrainerClient = cache(async (slug: string, clientId: string) => {
+  const access = await requireTrainerAccess(slug);
+  const [client] = await getTrainerClients(access.trainer, clientId);
   // Не клієнт цього тренера → для нього такої сторінки "не існує"
-  if (!client) return null;
-  return { client, packages: packageRows, upcoming, history };
-}
+  if (!client) notFound();
+  return { ...access, client };
+});
 
 // Сторінка «Налаштування»: тижневий графік і майбутні вихідні/відпустки
 // (з кількістю записів, які вже потрапили в ці дні)
@@ -348,4 +347,21 @@ export async function getTrainerBookingForm(trainer: TrainerProfile, clientId: s
   const durationMinutes = await getClientDuration(trainer, clientId);
   const days = await getTrainerFreeSlots(trainer, { durationMinutes });
   return { clientName: client.name, durationMinutes, days };
+}
+
+// Запити «Я оплатив(ла)», які чекають на підтвердження тренера
+export async function getPendingPayments(trainerId: string) {
+  await connection();
+  return db
+    .select({
+      packageId: packages.id,
+      clientId: users.id,
+      clientName: users.name,
+      totalSessions: packages.totalSessions,
+      priceUah: packages.priceUah,
+    })
+    .from(packages)
+    .innerJoin(users, eq(users.id, packages.clientId))
+    .where(and(eq(packages.trainerId, trainerId), eq(packages.paymentStatus, "pending")))
+    .orderBy(asc(packages.paymentReportedAt));
 }
