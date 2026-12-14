@@ -17,7 +17,9 @@
     "db:seed": "tsx scripts/seed.ts",
     "db:reset": "tsx scripts/reset-db.ts",
     "db:constraints": "tsx scripts/db-constraints.ts",
-    "db:migrate:payment": "tsx scripts/migrate-payment-status.ts"
+    "db:migrate:payment": "tsx scripts/migrate-payment-status.ts",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
@@ -31,6 +33,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.4",
     "@types/nodemailer": "^8.0.2",
