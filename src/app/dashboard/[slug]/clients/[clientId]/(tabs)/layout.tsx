@@ -17,7 +17,7 @@ async function ClientHeader({ params }: { params: Params }) {
       <header className="mb-6 flex items-start gap-4">
         <Avatar name={client.name} image={client.image} size={72} />
         <div>
-          <h1 className="flex flex-wrap items-center gap-3 text-3xl font-bold">
+          <h1 className="flex flex-wrap items-center gap-3 font-display font-display text-2xl font-bold tracking-tight tracking-tight sm:text-3xl">
             {client.name}
             {client.isOffline && (
               <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-normal text-zinc-500 dark:bg-zinc-800">

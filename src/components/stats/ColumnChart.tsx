@@ -21,7 +21,7 @@ export function ColumnChart({ title, description, columns, valueLabel }: ColumnC
   const max = Math.max(...columns.map((c) => c.value), 1);
 
   return (
-    <figure className="rounded-2xl border border-zinc-300 p-5 dark:border-zinc-700">
+    <figure className="rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800">
       <figcaption className="mb-4">
         <p className="font-semibold">{title}</p>
         {description && <p className="text-sm text-zinc-500">{description}</p>}

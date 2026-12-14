@@ -23,7 +23,7 @@ export function ErrorState({ error, retry }: ErrorStateProps) {
       <span aria-hidden="true" className="flex size-14 items-center justify-center rounded-full bg-amber-100 text-2xl dark:bg-amber-950">
         ⚠️
       </span>
-      <h1 className="mt-4 text-2xl font-bold">Щось пішло не так</h1>
+      <h1 className="mt-4 font-display text-2xl font-bold tracking-tight">Щось пішло не так</h1>
       <p className="mt-2 text-zinc-500">
         Можливо, зник зв’язок з інтернетом або сервер на мить не відповів. Ваші дані в безпеці — спробуйте ще раз.
       </p>

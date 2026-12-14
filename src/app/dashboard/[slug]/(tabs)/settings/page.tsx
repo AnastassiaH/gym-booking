@@ -30,7 +30,7 @@ async function Settings({ params }: { params: PageProps<"/dashboard/[slug]/setti
         <p className="mb-4 text-sm text-zinc-500">У ці дні клієнти не зможуть записатися.</p>
 
         {timeOff.length > 0 && (
-          <ul className="mb-6 divide-y divide-zinc-200 rounded-2xl border border-zinc-300 px-4 dark:divide-zinc-800 dark:border-zinc-700">
+          <ul className="mb-6 divide-y divide-zinc-200 rounded-2xl border border-zinc-200 px-4 dark:divide-zinc-800 dark:border-zinc-800">
             {timeOff.map((period) => {
               const label =
                 period.startDate === period.endDate

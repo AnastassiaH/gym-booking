@@ -27,7 +27,7 @@ export function TrainerSchedule({ bookings, timezone, slug }: TrainerSchedulePro
             {formatDayLabel(day, today)}
             <span className="text-sm font-normal text-zinc-500">· тренувань: {dayBookings.length}</span>
           </h3>
-          <ul className="divide-y divide-zinc-200 rounded-2xl border border-zinc-300 px-4 dark:divide-zinc-800 dark:border-zinc-700">
+          <ul className="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 px-4 dark:divide-zinc-800 dark:border-zinc-800">
             {dayBookings.map((booking) => (
               <TrainerBookingRow key={booking.id} booking={booking} timezone={timezone} slug={slug} show="time" withActions />
             ))}
