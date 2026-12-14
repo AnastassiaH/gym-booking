@@ -1,5 +1,5 @@
 // Дані для адмін-панелі (лише сервер). Кожна сторінка панелі спершу викликає requireAdmin.
-import { and, asc, count, desc, eq, gte, ilike, inArray, isNotNull, not, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, isNotNull, not, or, sql } from "drizzle-orm";
 import { connection } from "next/server";
 import { db } from "@/db";
 import { bookings, trainerClients, trainerProfiles, users, type UserRole } from "@/db/schema";
@@ -62,7 +62,7 @@ export async function getAdminTrainers() {
 export const USERS_PAGE_SIZE = 30;
 
 // Користувачі з пошуком за іменем/email, фільтром за роллю й пагінацією
-// "admins" — усі, хто має права адміна (нові в admin_role або старі в role)
+// "admins" — усі, хто має права адміна
 export type UsersFilter = UserRole | "admins";
 
 export async function getAdminUsers({ query = "", role, page = 1 }: { query?: string; role?: UsersFilter; page?: number }) {
@@ -72,7 +72,7 @@ export async function getAdminUsers({ query = "", role, page = 1 }: { query?: st
   const where = and(
     realUsers,
     role === "admins"
-      ? or(isNotNull(users.adminRole), inArray(users.role, ["admin", "super_admin"]))
+      ? isNotNull(users.adminRole)
       : role
         ? eq(users.role, role)
         : undefined,

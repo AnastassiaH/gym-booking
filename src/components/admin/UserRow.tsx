@@ -16,8 +16,6 @@ type Actor = { id: string; role: string; adminRole?: string | null };
 export function UserRow({ user, actor }: { user: AdminUser; actor: Actor }) {
   const level = adminLevel(user);
   const grant = level === null;
-  // Стара роль admin/super_admin показується як "Адмін", а не як клієнт/тренер
-  const roleLabel = user.role === "client" || user.role === "trainer" ? ROLE_LABELS[user.role] : null;
 
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
@@ -25,7 +23,7 @@ export function UserRow({ user, actor }: { user: AdminUser; actor: Actor }) {
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-2 font-medium">
           {user.name}
-          {roleLabel && <span className={`${badge} bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300`}>{roleLabel}</span>}
+          <span className={`${badge} bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300`}>{ROLE_LABELS[user.role]}</span>
           {level && (
             <span className={`${badge} bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200`}>
               {ROLE_LABELS[level]}
