@@ -40,7 +40,7 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl border border-zinc-300 p-5 dark:border-zinc-700">
+    <section className="rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800">
       <h2 className="mb-4 text-lg font-semibold">{title}</h2>
       {children}
     </section>
@@ -52,7 +52,7 @@ export default function ProfilePage(props: PageProps<"/profile">) {
     <>
       <BackLink>Назад</BackLink>
       <main className="mx-auto w-full max-w-xl px-6 pt-6 pb-12">
-        <h1 className="mb-8 text-3xl font-bold">Профіль</h1>
+        <h1 className="mb-8 font-display font-display text-2xl font-bold tracking-tight tracking-tight sm:text-3xl">Профіль</h1>
         <Suspense fallback={<p className="text-zinc-500">Завантаження…</p>}>
           <Profile searchParams={props.searchParams} />
         </Suspense>

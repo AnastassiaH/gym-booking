@@ -29,7 +29,7 @@ async function Upcoming({ searchParams }: { searchParams: PageProps<"/my">["sear
       ) : (
         <ul className="grid gap-3">
           {upcoming.map((booking) => (
-            <li key={booking.id} className="rounded-2xl border border-zinc-300 p-4 dark:border-zinc-700">
+            <li key={booking.id} className="rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
               <BookingInfo booking={booking} />
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Link

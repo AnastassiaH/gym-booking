@@ -28,3 +28,11 @@ body {
   font-family: var(--font-manrope), system-ui, sans-serif;
 }
 
+/* Видимий фокус з клавіатури для всіх інтерактивних елементів.
+   :where() має нульову специфічність — класи Tailwind (outline-none тощо) його перекривають. */
+:where(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-emerald-600);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+

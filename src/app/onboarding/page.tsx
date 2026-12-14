@@ -18,7 +18,7 @@ export default function OnboardingPage() {
     <>
       <BackLink>Назад</BackLink>
       <main className="mx-auto w-full max-w-xl px-6 pt-6 pb-12">
-        <h1 className="text-2xl font-bold">Профіль тренера</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tight">Профіль тренера</h1>
         <p className="mt-2 mb-8 text-zinc-500">
           Розкажіть про свої тренування — після цього відкриється ваш кабінет.
         </p>

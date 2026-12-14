@@ -17,7 +17,7 @@ async function Packages() {
   return (
     <ul className="grid gap-3">
       {packages.map((pkg) => (
-        <li key={pkg.id} className="rounded-2xl border border-zinc-300 p-4 dark:border-zinc-700">
+        <li key={pkg.id} className="rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
           <p className="font-medium">
             Тренер: {pkg.trainerName}
             {pkg.remaining <= 0 && <span className="ml-2 text-xs font-normal text-zinc-500">(тренування використано)</span>}

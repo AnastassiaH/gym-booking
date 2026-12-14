@@ -46,7 +46,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
             <li key={trainer.slug}>
               <Link
                 href={`/t/${trainer.slug}`}
-                className="flex h-full items-center gap-4 rounded-2xl border border-zinc-300 p-5 transition hover:border-emerald-500 dark:border-zinc-700"
+                className="flex h-full items-center gap-4 rounded-2xl border border-zinc-200 p-5 transition hover:border-emerald-500 dark:border-zinc-800"
               >
                 <Avatar name={trainer.name} image={trainer.image} size={56} />
                 <div className="min-w-0 flex-1">
@@ -69,7 +69,7 @@ export default function FindPage(props: PageProps<"/find">) {
     <>
       <BackLink>Назад</BackLink>
       <main className="mx-auto w-full max-w-3xl px-6 pt-6 pb-12">
-        <h1 className="text-3xl font-bold">Знайти тренера</h1>
+        <h1 className="font-display font-display text-2xl font-bold tracking-tight tracking-tight sm:text-3xl">Знайти тренера</h1>
         <p className="mt-2 mb-6 text-zinc-500">Оберіть тренера й запишіться на вільний час.</p>
         <Suspense fallback={<p className="text-zinc-500">Завантаження…</p>}>
           <Results searchParams={props.searchParams} />

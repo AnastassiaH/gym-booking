@@ -9,7 +9,7 @@ type StatTileProps = {
 // Плитка з однією ключовою цифрою (KPI)
 export function StatTile({ label, value, delta, hint }: StatTileProps) {
   return (
-    <div className="rounded-2xl border border-zinc-300 p-4 dark:border-zinc-700">
+    <div className="rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
       <p className="text-sm text-zinc-500">{label}</p>
       <p className="mt-1 text-3xl font-semibold tabular-nums">{value}</p>
       {delta && delta.value !== 0 && (

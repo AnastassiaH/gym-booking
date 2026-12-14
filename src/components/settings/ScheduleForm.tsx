@@ -108,7 +108,7 @@ export function ScheduleForm(props: ScheduleFormProps) {
         </label>
       </div>
 
-      <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-zinc-300 p-4 dark:border-zinc-700">
+      <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
         <input
           type="checkbox"
           name="isPublic"
@@ -128,7 +128,7 @@ export function ScheduleForm(props: ScheduleFormProps) {
         <p className="mb-3 text-xs text-zinc-500">
           Щоб зробити перерву, додайте кілька проміжків за день. Наявні записи клієнтів не зміняться.
         </p>
-        <ul className="divide-y divide-zinc-200 rounded-2xl border border-zinc-300 px-4 dark:divide-zinc-800 dark:border-zinc-700">
+        <ul className="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 px-4 dark:divide-zinc-800 dark:border-zinc-800">
           {WEEKDAYS.map(({ day, label }) => {
             const ranges = week[day];
             return (

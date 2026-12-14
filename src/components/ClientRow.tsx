@@ -11,7 +11,7 @@ export function ClientRow({ client, slug, timezone }: { client: DashboardClient;
     <li>
       <Link
         href={`/dashboard/${slug}/clients/${client.id}`}
-        className="flex items-center gap-4 rounded-2xl border border-zinc-300 p-4 transition hover:border-emerald-500 dark:border-zinc-700"
+        className="flex items-center gap-4 rounded-2xl border border-zinc-200 p-4 transition hover:border-emerald-500 dark:border-zinc-800"
       >
         <Avatar name={client.name} image={client.image} size={44} />
         <div className="min-w-0 flex-1">

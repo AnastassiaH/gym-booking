@@ -17,7 +17,7 @@ async function Book({ params }: { params: Params }) {
 
   return (
     <>
-      <h1 className="text-3xl font-bold">Записати на тренування</h1>
+      <h1 className="font-display font-display text-2xl font-bold tracking-tight tracking-tight sm:text-3xl">Записати на тренування</h1>
       <p className="mt-2 mb-8 text-zinc-500">
         {data.clientName} · тренування {formatDuration(data.durationMinutes)}. Оберіть час:
       </p>

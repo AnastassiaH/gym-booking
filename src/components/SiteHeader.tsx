@@ -7,7 +7,7 @@ import { SignOutButton } from "./SignOutButton";
 
 function Logo() {
   return (
-    <Link href="/" className="text-lg font-bold">
+    <Link href="/" className="font-display text-base font-bold tracking-tight">
       Gym <span className="text-emerald-600">Booking</span>
     </Link>
   );

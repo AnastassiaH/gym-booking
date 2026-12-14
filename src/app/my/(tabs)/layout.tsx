@@ -12,7 +12,7 @@ const TABS = [
 export default function MyLayout({ children }: { children: React.ReactNode }) {
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-12">
-      <h1 className="mb-6 text-3xl font-bold">Мої тренування</h1>
+      <h1 className="mb-6 font-display font-display text-2xl font-bold tracking-tight tracking-tight sm:text-3xl">Мої тренування</h1>
       <TabNav tabs={TABS} label="Розділи кабінету" />
       {children}
     </main>

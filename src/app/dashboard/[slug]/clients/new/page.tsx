@@ -24,7 +24,7 @@ export default function NewClientPage(props: PageProps<"/dashboard/[slug]/client
         <Back params={props.params} />
       </Suspense>
       <main className="mx-auto w-full max-w-xl px-6 pt-6 pb-12">
-        <h1 className="text-3xl font-bold">Новий клієнт</h1>
+        <h1 className="font-display font-display text-2xl font-bold tracking-tight tracking-tight sm:text-3xl">Новий клієнт</h1>
         <p className="mt-2 mb-8 text-zinc-500">
           Для клієнтів, які не користуються сайтом. Ви записуватимете їх самі, а статистика рахуватиметься як для всіх.
         </p>

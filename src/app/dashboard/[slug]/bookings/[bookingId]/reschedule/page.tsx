@@ -17,7 +17,7 @@ async function Reschedule({ params }: { params: Params }) {
 
   return (
     <>
-      <h1 className="text-3xl font-bold">Перенести тренування</h1>
+      <h1 className="font-display font-display text-2xl font-bold tracking-tight tracking-tight sm:text-3xl">Перенести тренування</h1>
       <p className="mt-2 mb-8 text-zinc-500">
         {data.clientName} · зараз:{" "}
         <b className="text-zinc-900 dark:text-zinc-100">{formatDateTime(data.booking.startsAt, trainer.timezone)}</b>.
