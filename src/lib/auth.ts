@@ -1,10 +1,24 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { after } from "next/server";
 import { db } from "@/db";
 import { accounts, sessions, users, verifications } from "@/db/schema";
+import { isDemoEmail } from "./demo";
 import { buttonEmail, sendEmail } from "./email";
+
+// Що не можна робити в демо-акаунті
+const DEMO_LOCKED_PATHS = [
+  "/change-password",
+  "/set-password",
+  "/change-email",
+  "/update-user",
+  "/delete-user",
+  "/link-social",
+  "/unlink-account",
+  "/revoke-sessions",
+];
 
 // Головна конфігурація авторизації. Працює ЛИШЕ на сервері.
 export const auth = betterAuth({
@@ -97,6 +111,17 @@ export const auth = betterAuth({
   session: {
     expiresIn: 60 * 60 * 24 * 7, // сесія живе 7 днів
     updateAge: 60 * 60 * 24, // і продовжується раз на добу, якщо користувач активний
+  },
+
+  // Демо-акаунт спільний для всіх відвідувачів: блокуємо все, що змінює доступ до нього
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (!DEMO_LOCKED_PATHS.some((path) => ctx.path.startsWith(path))) return;
+      const session = await getSessionFromCtx(ctx);
+      if (session && isDemoEmail(session.user.email)) {
+        throw new APIError("FORBIDDEN", { message: "У демо-режимі це недоступно" });
+      }
+    }),
   },
 
   // nextCookies має бути ОСТАННІМ плагіном: дозволяє Server Actions
