@@ -135,3 +135,9 @@
 - Логіка — чиста функція `buildWeek` у `src/lib/week.ts` (тести); дані — `getTrainerWeek`; вигляд — `components/WeekSchedule.tsx`.
 - Головна для гостя використовує той самий `WeekSchedule` з демо-даними (`components/home/WeekPreview.tsx`), щоб лендинг збігався з реальним кабінетом.
 - Шрифти: Manrope (текст), Unbounded (`font-display`, заголовки лендингу).
+
+## Демо-кабінет
+- Кнопка «Подивитися демо-кабінет» на головній → `startDemo` (`lib/actions/demo.ts`) → `prepareDemo` (`lib/demo.ts`) → вхід як демо-тренер → `/dashboard/demo`.
+- Демо-користувачі мають email `@demo.invalid`. Скидання = видалити всіх користувачів цього домену (каскад) і створити свіжі дані відносно поточного тижня; не частіше ніж раз на 30 хв.
+- Пароль демо-тренера не зберігається: HMAC від BETTER_AUTH_SECRET.
+- Обмеження: Better Auth hook блокує зміну пароля/email/видалення акаунта/прив'язку Google; profile-дії відмовляють; `isPublic` для slug `demo` завжди false; `sendEmail` пропускає всі `.invalid`.

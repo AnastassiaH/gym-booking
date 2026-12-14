@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getTrainerSlugByUserId } from "@/lib/data";
+import { isDemoEmail } from "@/lib/demo";
 import { getSession, isAdmin } from "@/lib/session";
 import { Avatar } from "./Avatar";
 import { NavLink } from "./NavLink";
@@ -32,6 +33,11 @@ export async function SiteHeader() {
 
   return (
     <header className="border-b border-zinc-200 dark:border-zinc-800">
+      {user && isDemoEmail(user.email) && (
+        <p className="bg-amber-100 px-6 py-2 text-center text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+          Ви в демо-кабінеті. Дані тестові й оновлюються кожні 30 хвилин, листи не надсилаються.
+        </p>
+      )}
       <div className="mx-auto flex min-h-14 w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-6 py-2">
         <Logo />
 

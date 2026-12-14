@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { bookings, timeOff, trainerClients, trainerProfiles, workingHours } from "@/db/schema";
 import { durationSchema, intervalsSchema, stepSchema } from "@/lib/schedule";
+import { DEMO_SLUG } from "@/lib/demo";
 import { findEditableTrainer } from "@/lib/trainer-access";
 import { todayInTimezone, zonedDateTime, addDays } from "@/lib/time";
 
@@ -43,7 +44,8 @@ export async function updateTrainerSettings(_prev: SettingsState, formData: Form
     specialization: formData.get("specialization") ?? "",
     slotDurationMinutes: formData.get("slotDurationMinutes"),
     slotStepMinutes: formData.get("slotStepMinutes"),
-    isPublic: formData.get("isPublic") === "on", // відмічений checkbox надсилає "on", невідмічений — нічого
+    // відмічений checkbox надсилає "on", невідмічений — нічого; демо-тренер у каталозі не з'являється
+    isPublic: formData.get("isPublic") === "on" && trainer.slug !== DEMO_SLUG,
     intervals,
   });
   if (!parsed.success) return error(parsed.error.issues[0].message);

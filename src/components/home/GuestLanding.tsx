@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DemoButton } from "../DemoButton";
 import { LogoMark } from "../LogoMark";
 import { WeekPreview } from "./WeekPreview";
 
@@ -50,11 +51,18 @@ export function GuestLanding() {
             <Link href="/register" className={primaryButton}>
               Створити кабінет тренера
             </Link>
-            <Link href="/login" className={secondaryButton}>
+            <DemoButton className={secondaryButton} />
+          </div>
+          <p className="mt-3 text-sm text-zinc-500">
+            Демо відкривається без реєстрації: кабінет тренера з клієнтами, записами й пакетами.
+          </p>
+          <p className="mt-5 text-sm text-zinc-500">
+            Уже маєте акаунт?{" "}
+            <Link href="/login" className="font-medium text-emerald-700 underline-offset-4 hover:underline dark:text-emerald-400">
               Увійти
             </Link>
-          </div>
-          <p className="mt-5 text-sm text-zinc-500">
+          </p>
+          <p className="mt-1 text-sm text-zinc-500">
             Шукаєте тренера?{" "}
             <Link href="/find" className="font-medium text-emerald-700 underline-offset-4 hover:underline dark:text-emerald-400">
               Відкрити каталог

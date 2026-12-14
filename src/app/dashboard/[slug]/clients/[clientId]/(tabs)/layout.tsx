@@ -31,8 +31,8 @@ async function ClientHeader({ params }: { params: Params }) {
                 {client.phone}
               </a>
             )}
-            {/* У клієнта без акаунта лише технічна адреса — не показуємо її */}
-            {!client.isOffline && (
+            {/* Технічні адреси (.invalid — офлайн-клієнти й демо) не показуємо */}
+            {!client.email.endsWith(".invalid") && (
               <a href={`mailto:${client.email}`} className="text-emerald-600 hover:underline">
                 {client.email}
               </a>

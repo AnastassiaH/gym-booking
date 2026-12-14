@@ -7,6 +7,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { AVATAR_MAX_BYTES, detectImageType, IMAGE_MIME } from "@/lib/image-file";
+import { isDemoEmail } from "@/lib/demo";
 import { getSession } from "@/lib/session";
 
 export type ProfileState = { status: "idle" | "success" | "error"; message: string };
@@ -25,6 +26,7 @@ const profileSchema = z.object({
 export async function updateProfile(_prev: ProfileState, formData: FormData): Promise<ProfileState> {
   const session = await getSession();
   if (!session) return { status: "error", message: "Увійдіть в акаунт" };
+  if (isDemoEmail(session.user.email)) return { status: "error", message: "У демо-режимі це недоступно" };
 
   const parsed = profileSchema.safeParse({ name: formData.get("name") ?? "", phone: formData.get("phone") ?? "" });
   if (!parsed.success) return { status: "error", message: parsed.error.issues[0].message };
@@ -47,6 +49,7 @@ function isOwnBlob(url: string | null | undefined): url is string {
 export async function uploadAvatar(_prev: ProfileState, formData: FormData): Promise<ProfileState> {
   const session = await getSession();
   if (!session) return { status: "error", message: "Увійдіть в акаунт" };
+  if (isDemoEmail(session.user.email)) return { status: "error", message: "У демо-режимі це недоступно" };
 
   // Доступ до сховища: статичний токен або OIDC (BLOB_STORE_ID + короткоживучий токен від Vercel)
   if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID) {
@@ -82,6 +85,7 @@ export async function uploadAvatar(_prev: ProfileState, formData: FormData): Pro
 export async function removeAvatar(): Promise<ProfileState> {
   const session = await getSession();
   if (!session) return { status: "error", message: "Увійдіть в акаунт" };
+  if (isDemoEmail(session.user.email)) return { status: "error", message: "У демо-режимі це недоступно" };
 
   const oldImage = session.user.image;
   await db.update(users).set({ image: null, updatedAt: new Date() }).where(eq(users.id, session.user.id));

@@ -22,7 +22,8 @@ function getTransporter() {
 
 export async function sendEmail({ to, subject, html, text }: Email) {
   // Клієнтам без акаунта (технічна адреса .invalid) листів не шлемо
-  if (isOfflineEmail(to)) return;
+  // Домен .invalid (RFC 2606) не існує: це офлайн-клієнти й демо-користувачі
+  if (isOfflineEmail(to) || to.toLowerCase().endsWith(".invalid")) return;
   const smtp = getTransporter();
   if (!smtp) {
     console.log(`\n📧 [лист не надіслано: немає SMTP_USER/SMTP_KEY/EMAIL_FROM]\nКому: ${to}\nТема: ${subject}\n${text}\n`);
