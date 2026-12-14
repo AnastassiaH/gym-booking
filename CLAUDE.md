@@ -102,8 +102,6 @@
 - Старе фото видаляємо з Blob після заміни.
 
 ## Правила коду
-- Помилки сторінок ловлять `src/app/error.tsx` (кнопка «Спробувати ще раз» через `retry()`) і `global-error.tsx`;
-  404 — `src/app/not-found.tsx`. Спільний екран помилки — `src/components/ErrorState.tsx`.
 - Тільки TypeScript, без `any`. Типи таблиць беремо з `typeof table.$inferSelect`.
 - За замовчуванням — Server Components. `"use client"` лише там, де потрібна інтерактивність.
 - Запити до бази лише на сервері (у `src/lib`), ніколи в клієнтських компонентах.
@@ -125,3 +123,9 @@
 - `npm run db:seed` — заповнити базу тестовими даними
 - `npm run db:studio` — переглянути базу в браузері
 - `npm run db:reset` — видалити всі таблиці (лише для розробки!)
+
+## Пакети й оплати
+- Статус оплати — `packages.payment_status` (unpaid → pending → paid). Дозволені переходи й хто їх робить — `src/lib/payment.ts` (чиста логіка, тести).
+- Дії — `src/lib/actions/packages.ts`: createPackage, changePaymentStatus (тренер: confirm/reject/revoke), reportPayment (клієнт).
+- Зміна статусу — compare-and-set: `UPDATE ... WHERE payment_status = <очікуваний>`; 0 рядків = хтось уже змінив.
+- `is_paid` — застаріла колонка (expand-contract). Не використовувати; видалити окремим PR після `npm run db:migrate:payment` на проді.

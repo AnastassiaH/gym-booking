@@ -146,6 +146,6 @@ export async function setClientDuration(_prev: SettingsState, formData: FormData
     .returning({ id: trainerClients.id });
   if (updated.length === 0) return error("Це не ваш клієнт");
 
-  revalidatePath(`/dashboard/${slug}/clients/${clientId}`);
+  revalidatePath(`/dashboard/${slug}/clients/${clientId}`, "layout");
   return { status: "success", message: "Збережено. Діятиме для нових записів" };
 }
