@@ -128,7 +128,7 @@
 - Статус оплати — `packages.payment_status` (unpaid → pending → paid). Дозволені переходи й хто їх робить — `src/lib/payment.ts` (чиста логіка, тести).
 - Дії — `src/lib/actions/packages.ts`: createPackage, changePaymentStatus (тренер: confirm/reject/revoke), reportPayment (клієнт).
 - Зміна статусу — compare-and-set: `UPDATE ... WHERE payment_status = <очікуваний>`; 0 рядків = хтось уже змінив.
-- `is_paid` — застаріла колонка (expand-contract). Не використовувати; видалити окремим PR після `npm run db:migrate:payment` на проді.
+- Колонку `is_paid` замінено на `payment_status` (expand → migrate → contract завершено).
 
 ## Тижневий календар тренера
 - Вкладка «Розклад»: за замовчуванням тиждень (`?week=YYYY-MM-DD`, будь-яка дата зводиться до понеділка), `?view=list` — старий список.
@@ -153,5 +153,5 @@
 - Права — чисті функції `canBan` / `canChangeRole` у `lib/admin-permissions.ts` (тести). Сервер перевіряє їх у `lib/actions/admin.ts`, UI лише ховає кнопки.
 - Блокування: `users.banned` + видалення всіх сесій; `databaseHooks.session.create.before` в auth.ts не дає створити нову сесію (пароль і Google).
 - Права адміна — окрема колонка `users.admin_role` (null / admin / super_admin), роль (client/trainer) не змінюється: адмін зберігає свій кабінет і має ще «Адмін-панель» у шапці. Видає й забирає права лише супер-адмін (`canSetAdmin`).
-- `adminLevel()` / `isAdmin()` (`lib/session-utils.ts`) враховують і стару роль admin/super_admin у колонці role — до запуску `npm run db:migrate:admin`. Після міграції на проді прибрати admin/super_admin з USER_ROLES окремим PR (contract).
+- `adminLevel()` / `isAdmin()` — `lib/session-utils.ts`. Ролі admin/super_admin у колонці role прибрано (expand → migrate → contract завершено).
 - Технічні акаунти (`.invalid`: офлайн-клієнти, демо) у статистиці й списках не показуються.

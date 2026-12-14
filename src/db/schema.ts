@@ -21,14 +21,12 @@ const createdAt = () =>
 /* Користувачі                                                         */
 /* ------------------------------------------------------------------ */
 
-// Ролі в системі. Роль admin/super_admin ніколи не видається під час
-// реєстрації — лише вручну (через seed або базу).
-export const USER_ROLES = ["super_admin", "admin", "trainer", "client"] as const;
+// Роль у системі: клієнт або тренер. Права адміна — окремо, у admin_role.
+export const USER_ROLES = ["trainer", "client"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
 // Права адміна — окремо від ролі: клієнт чи тренер може бути ще й адміном.
-// null — звичайний користувач. Ролі admin/super_admin у колонці role застарілі
-// (expand-contract): scripts/migrate-admin-role.ts переносить їх сюди.
+// null — звичайний користувач. Видаються лише вручну: супер-адміном у панелі або через seed.
 export const ADMIN_ROLES = ["admin", "super_admin"] as const;
 export type AdminRole = (typeof ADMIN_ROLES)[number];
 
@@ -217,9 +215,6 @@ export const packages = pgTable("packages", {
   // Коли клієнт натиснув «Я оплатив(ла)» і коли тренер підтвердив оплату
   paymentReportedAt: timestamp("payment_reported_at", { withTimezone: true }),
   paidAt: timestamp("paid_at", { withTimezone: true }),
-  // @deprecated Стара колонка, замінена на paymentStatus. Лишається до наступного релізу:
-  // міграція "expand → migrate → contract" — спершу додаємо нове, переносимо дані, і лише потім видаляємо старе.
-  isPaid: boolean("is_paid").notNull().default(false),
   createdAt: createdAt(),
 });
 
