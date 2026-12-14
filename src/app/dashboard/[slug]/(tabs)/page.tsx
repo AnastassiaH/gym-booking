@@ -4,7 +4,7 @@ import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { TrainerSchedule } from "@/components/TrainerSchedule";
 import { WeekSchedule } from "@/components/WeekSchedule";
 import { getSiteUrl } from "@/lib/site-url";
-import { addDays, todayInTimezone } from "@/lib/time";
+import { addDays, formatDayLabel, todayInTimezone } from "@/lib/time";
 import {
   getPendingPayments,
   getTrainerSchedule,
@@ -25,6 +25,8 @@ function formatWeekLabel(weekStart: string) {
     ? `${fmt(weekStart, { day: "numeric" })}–${fmt(end, { day: "numeric", month: "long" })}`
     : `${fmt(weekStart, { day: "numeric", month: "long" })} – ${fmt(end, { day: "numeric", month: "long" })}`;
 }
+
+const WEEKDAY_SHORT = new Intl.DateTimeFormat("uk-UA", { weekday: "short", timeZone: "UTC" });
 
 const navLink =
   "rounded-lg border border-zinc-300 px-3 py-1.5 text-sm transition hover:border-emerald-500 dark:border-zinc-700";
@@ -56,7 +58,7 @@ function ScheduleList({ bookings, timezone, slug }: { bookings: TrainerBooking[]
 
 // Вкладка «Розклад»: майбутні тренування по днях
 async function Schedule({ params, searchParams }: PageProps<"/dashboard/[slug]">) {
-  const [{ slug }, { moved, view: viewParam, week }] = await Promise.all([params, searchParams]);
+  const [{ slug }, { moved, view: viewParam, week, day }] = await Promise.all([params, searchParams]);
   const { trainer, isOwner } = await requireTrainerAccess(slug);
   const view = viewParam === "list" ? "list" : "week";
   const today = todayInTimezone(trainer.timezone);
@@ -71,6 +73,10 @@ async function Schedule({ params, searchParams }: PageProps<"/dashboard/[slug]">
     getPendingPayments(trainer.id),
   ]);
   const base = `/dashboard/${trainer.slug}`;
+  const nowMinutes = minutesInTimezone(new Date(), trainer.timezone);
+  // День для мобільного вигляду: з адреси, інакше сьогодні (якщо він у цьому тижні), інакше понеділок
+  const selectedDay =
+    days.find((d) => d.date === day) ?? days.find((d) => d.isToday) ?? days[0];
   const hasWorkingHours = days.some((d) => d.work.length > 0 || d.dayOff);
   const publicUrl = `${siteUrl}/t/${trainer.slug}`;
 
@@ -142,12 +148,44 @@ async function Schedule({ params, searchParams }: PageProps<"/dashboard/[slug]">
               , щоб клієнти бачили вільний час.
             </p>
           )}
-          <WeekSchedule
-            days={days}
-            slug={trainer.slug}
-            today={today}
-            nowMinutes={minutesInTimezone(new Date(), trainer.timezone)}
-          />
+          {/* Десктоп: увесь тиждень */}
+          <div className="hidden sm:block">
+            <WeekSchedule days={days} slug={trainer.slug} today={today} nowMinutes={nowMinutes} />
+          </div>
+
+          {/* Телефон: стрічка днів і один вибраний день на всю ширину */}
+          {selectedDay && (
+            <div className="sm:hidden">
+              <nav aria-label="Дні тижня" className="mb-3 grid grid-cols-7 gap-1">
+                {days.map((d) => {
+                  const active = d.date === selectedDay.date;
+                  const booked = d.bookings.length;
+                  return (
+                    <Link
+                      key={d.date}
+                      href={`${base}?week=${weekStart}&day=${d.date}`}
+                      aria-current={active ? "date" : undefined}
+                      aria-label={`${formatDayLabel(d.date, today)}, тренувань: ${booked}`}
+                      scroll={false}
+                      className={`flex flex-col items-center rounded-lg py-1.5 text-xs transition ${
+                        active
+                          ? "bg-emerald-600 text-white"
+                          : d.isToday
+                            ? "text-emerald-700 ring-1 ring-emerald-500 dark:text-emerald-400"
+                            : "text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                      }`}
+                    >
+                      <span>{WEEKDAY_SHORT.format(new Date(`${d.date}T12:00:00Z`))}</span>
+                      <span className="text-sm font-semibold">{Number(d.date.slice(8))}</span>
+                      {/* Крапка — у цей день є тренування */}
+                      <span aria-hidden="true" className={`mt-0.5 size-1 rounded-full ${booked ? (active ? "bg-white" : "bg-emerald-500") : "bg-transparent"}`} />
+                    </Link>
+                  );
+                })}
+              </nav>
+              <WeekSchedule days={[selectedDay]} slug={trainer.slug} today={today} nowMinutes={nowMinutes} />
+            </div>
+          )}
         </>
       )}
     </>

@@ -18,7 +18,8 @@ export function UserRow({ user, actor }: { user: AdminUser; actor: Actor }) {
   const grant = level === null;
 
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+    // Сітка: на телефоні кнопки переносяться під ім'я, на ширшому — праворуч в один ряд
+    <li className="grid grid-cols-[2.5rem_1fr] items-center gap-x-4 gap-y-2 py-3 sm:grid-cols-[2.5rem_1fr_auto]">
       <Avatar name={user.name} image={user.image} size={40} />
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-2 font-medium">
@@ -37,7 +38,7 @@ export function UserRow({ user, actor }: { user: AdminUser; actor: Actor }) {
         </p>
         {user.banned && user.banReason && <p className="text-sm text-red-700 dark:text-red-300">Причина: {user.banReason}</p>}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="col-start-2 flex flex-wrap items-center gap-2 empty:hidden sm:col-start-auto">
         {canSetAdmin(actor, user, grant) && <AdminRightsButton userId={user.id} name={user.name} grant={grant} />}
         {canBan(actor, user) && <BanButton userId={user.id} name={user.name} banned={user.banned} />}
       </div>
