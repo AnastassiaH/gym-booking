@@ -37,7 +37,8 @@ export function ConfirmDialog({
       ref={ref}
       onClose={onClose}
       aria-label={title}
-      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-6 text-zinc-900 shadow-xl backdrop:bg-black/50 dark:bg-zinc-900 dark:text-zinc-100"
+      // Вікно "піднято" над сторінкою: світліша поверхня, тонка рамка й затемнений розмитий фон
+      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-6 text-zinc-900 shadow-2xl ring-1 ring-black/5 backdrop:bg-black/60 backdrop:backdrop-blur-sm dark:bg-zinc-800 dark:text-zinc-100 dark:ring-white/10"
     >
       <form action={action}>
         <h2 className="text-lg font-semibold">{title}</h2>

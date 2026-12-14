@@ -27,7 +27,10 @@ export function WeekSchedule({ days, slug, today, nowMinutes }: Props) {
   const height = (from: number, to: number) => ((to - from) / total) * 100;
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-zinc-200 dark:border-zinc-800">
+    // relative: абсолютні елементи всередині (sr-only у шапці днів, лінія "зараз") позиціонуються
+    // відносно цього контейнера й обрізаються прокруткою. Без нього прихований текст днів за краєм
+    // екрана розтягував усю сторінку на телефоні.
+    <div className="relative overflow-x-auto rounded-2xl border border-zinc-200 dark:border-zinc-800">
       <div
         className="grid"
         // На вузьких екранах тиждень прокручується вбік, а не стискається

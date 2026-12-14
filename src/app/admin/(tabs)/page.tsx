@@ -25,7 +25,8 @@ async function Overview() {
         ) : (
           <ul className="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 px-4 dark:divide-zinc-800 dark:border-zinc-800">
             {trainers.map((t) => (
-              <li key={t.slug} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+              // Сітка: аватар ліворуч; на телефоні цифри й посилання переносяться під ім'я, на ширшому — в один ряд
+              <li key={t.slug} className="grid grid-cols-[2.5rem_1fr] items-center gap-x-4 gap-y-1 py-3 sm:grid-cols-[2.5rem_1fr_auto_auto]">
                 <Avatar name={t.name} image={t.image} size={40} />
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 font-medium">
@@ -35,10 +36,10 @@ async function Overview() {
                   </p>
                   <p className="truncate text-sm text-zinc-500">{t.specialization || t.email}</p>
                 </div>
-                <p className="text-sm text-zinc-500 tabular-nums">
+                <p className="col-start-2 text-sm text-zinc-500 tabular-nums sm:col-start-auto">
                   клієнтів: {t.clients}, майбутніх тренувань: {t.upcoming}
                 </p>
-                <Link href={`/dashboard/${t.slug}`} className="text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-400">
+                <Link href={`/dashboard/${t.slug}`} className="col-start-2 justify-self-start text-sm font-medium sm:col-start-auto text-emerald-700 hover:underline dark:text-emerald-400">
                   Кабінет
                 </Link>
               </li>
