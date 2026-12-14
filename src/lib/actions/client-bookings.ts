@@ -9,6 +9,7 @@ import type { BookingState } from "@/lib/actions/booking";
 import { isSlotAvailable } from "@/lib/availability";
 import { isSlotTakenError } from "@/lib/db-errors";
 import { canSelfBook } from "@/lib/self-booking";
+import { notifyTrainer, trainerEmails, when } from "@/lib/notify-trainer";
 import { getSession } from "@/lib/session";
 
 // Спільна перевірка: увійшов клієнт, і запис справді його, активний і ще не минув.
@@ -16,6 +17,7 @@ import { getSession } from "@/lib/session";
 async function findOwnUpcomingBooking(bookingId: string) {
   const session = await getSession();
   if (!session || session.user.role !== "client") return null;
+  const clientName = session.user.name;
 
   const [booking] = await db
     .select()
@@ -28,7 +30,7 @@ async function findOwnUpcomingBooking(bookingId: string) {
         gte(bookings.startsAt, new Date()),
       ),
     );
-  return booking ?? null;
+  return booking ? { ...booking, clientName } : null;
 }
 
 // Скасування: запис стає "cancelled", тренування з пакета НЕ списується
@@ -38,6 +40,12 @@ export async function cancelBooking(_prev: BookingState, formData: FormData): Pr
   if (!booking) return { status: "error", message: "Запис не знайдено або його вже не можна скасувати" };
 
   await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, booking.id));
+
+  const [trainer] = await db.select().from(trainerProfiles).where(eq(trainerProfiles.id, booking.trainerId));
+  if (trainer) {
+    const email = trainerEmails.cancelled(booking.clientName, when(booking.startsAt, trainer));
+    await notifyTrainer(trainer, email.subject, email.intro, booking.startsAt);
+  }
 
   // Перечитати сторінку "Мої тренування" з новими даними
   revalidatePath("/my"); // вкладка «Найближчі»
@@ -79,6 +87,9 @@ export async function rescheduleBooking(_prev: BookingState, formData: FormData)
     }
     throw error;
   }
+
+  const email = trainerEmails.moved(booking.clientName, when(booking.startsAt, trainer), when(startsAt, trainer));
+  await notifyTrainer(trainer, email.subject, email.intro, startsAt);
 
   // redirect кидає спеціальний виняток, тому він поза try/catch
   redirect("/my?moved=1");

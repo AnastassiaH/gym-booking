@@ -141,3 +141,6 @@
 - Демо-користувачі мають email `@demo.invalid`. Скидання = видалити всіх користувачів цього домену (каскад) і створити свіжі дані відносно поточного тижня; не частіше ніж раз на 30 хв.
 - Пароль демо-тренера не зберігається: HMAC від BETTER_AUTH_SECRET.
 - Обмеження: Better Auth hook блокує зміну пароля/email/видалення акаунта/прив'язку Google; profile-дії відмовляють; `isPublic` для slug `demo` завжди false; `sendEmail` пропускає всі `.invalid`.
+
+## Листи тренеру
+- `lib/notify-trainer.ts`: notifyTrainer + тексти `trainerEmails` (booked / cancelled / moved). Викликаються з bookSlot, cancelBooking, rescheduleBooking; лист надсилається через after(), посилання веде на тиждень із тренуванням.

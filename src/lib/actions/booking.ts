@@ -7,6 +7,7 @@ import { getClientDuration, isSlotAvailable } from "@/lib/availability";
 import { isSlotTakenError } from "@/lib/db-errors";
 import { findActivePackageId } from "@/lib/packages";
 import { canSelfBook } from "@/lib/self-booking";
+import { notifyTrainer, trainerEmails, when } from "@/lib/notify-trainer";
 import { getSession } from "@/lib/session";
 import { formatDateTime, todayInTimezone } from "@/lib/time";
 
@@ -65,6 +66,9 @@ export async function bookSlot(_prev: BookingState, formData: FormData): Promise
     }
     throw error;
   }
+
+  const email = trainerEmails.booked(session.user.name, when(startsAt, trainer));
+  await notifyTrainer(trainer, email.subject, email.intro, startsAt);
 
   return {
     status: "success",
