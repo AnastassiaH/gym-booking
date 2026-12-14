@@ -55,8 +55,9 @@ export function TabNav({ tabs, label }: { tabs: Tab[]; label: string }) {
         className="-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none]"
         style={{ maskImage: mask, WebkitMaskImage: mask }}
       >
-        {tabs.map((tab) => {
-          const isActive = pathname === tab.href;
+        {tabs.map((tab, i) => {
+          // Активна й на вкладених сторінках (/admin/users/123 → «Користувачі»), крім першої — вона коренева
+          const isActive = pathname === tab.href || (i > 0 && pathname.startsWith(`${tab.href}/`));
           return (
             <li key={tab.href}>
               <Link

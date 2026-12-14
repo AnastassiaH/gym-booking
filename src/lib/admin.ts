@@ -91,8 +91,11 @@ export async function getAdminUsers({ query = "", role, page = 1 }: { query?: st
         banned: users.banned,
         banReason: users.banReason,
         createdAt: users.createdAt,
+        // Slug кабінету — лише в тренерів, що заповнили анкету (інакше null)
+        trainerSlug: trainerProfiles.slug,
       })
       .from(users)
+      .leftJoin(trainerProfiles, eq(trainerProfiles.userId, users.id))
       .where(where)
       .orderBy(desc(users.createdAt))
       .limit(USERS_PAGE_SIZE)
@@ -104,3 +107,26 @@ export async function getAdminUsers({ query = "", role, page = 1 }: { query?: st
 }
 
 export type AdminUser = Awaited<ReturnType<typeof getAdminUsers>>["rows"][number];
+
+// Картка користувача для адміна (лише перегляд)
+export async function getAdminUser(userId: string) {
+  await connection();
+  const [user] = await db
+    .select({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+      phone: users.phone,
+      image: users.image,
+      role: users.role,
+      adminRole: users.adminRole,
+      banned: users.banned,
+      banReason: users.banReason,
+      createdAt: users.createdAt,
+      trainerSlug: trainerProfiles.slug,
+    })
+    .from(users)
+    .leftJoin(trainerProfiles, eq(trainerProfiles.userId, users.id))
+    .where(eq(users.id, userId));
+  return user ?? null;
+}
