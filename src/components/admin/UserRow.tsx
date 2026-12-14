@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { AdminUser } from "@/lib/admin";
 import { canBan, canSetAdmin } from "@/lib/admin-permissions";
 import { ROLE_LABELS } from "@/lib/roles";
@@ -23,7 +24,15 @@ export function UserRow({ user, actor }: { user: AdminUser; actor: Actor }) {
       <Avatar name={user.name} image={user.image} size={40} />
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-2 font-medium">
-          {user.name}
+          {/* Ім'я — посилання на картку користувача (саме ім'я, а не вся картка: у картці є кнопки) */}
+          <Link href={`/admin/users/${user.id}`} className="text-emerald-700 underline-offset-4 hover:underline dark:text-emerald-400">
+            {user.name}
+          </Link>
+          {user.trainerSlug && (
+            <Link href={`/dashboard/${user.trainerSlug}`} className="text-xs font-normal text-zinc-500 underline-offset-4 hover:text-emerald-600 hover:underline">
+              кабінет тренера
+            </Link>
+          )}
           <span className={`${badge} bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300`}>{ROLE_LABELS[user.role]}</span>
           {level && (
             <span className={`${badge} bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200`}>
