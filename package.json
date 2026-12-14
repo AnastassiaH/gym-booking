@@ -19,7 +19,8 @@
     "db:constraints": "tsx scripts/db-constraints.ts",
     "db:migrate:payment": "tsx scripts/migrate-payment-status.ts",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "db:migrate:admin": "tsx scripts/migrate-admin-role.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",

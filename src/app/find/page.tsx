@@ -69,7 +69,7 @@ export default function FindPage(props: PageProps<"/find">) {
     <>
       <BackLink>Назад</BackLink>
       <main className="mx-auto w-full max-w-3xl px-6 pt-6 pb-12">
-        <h1 className="font-display font-display text-2xl font-bold tracking-tight tracking-tight sm:text-3xl">Знайти тренера</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Знайти тренера</h1>
         <p className="mt-2 mb-6 text-zinc-500">Оберіть тренера й запишіться на вільний час.</p>
         <Suspense fallback={<p className="text-zinc-500">Завантаження…</p>}>
           <Results searchParams={props.searchParams} />

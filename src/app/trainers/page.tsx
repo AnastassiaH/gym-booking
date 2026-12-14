@@ -58,7 +58,7 @@ export default function TrainersPage() {
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-12">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display font-display text-2xl font-bold tracking-tight tracking-tight sm:text-3xl">Мої тренери</h1>
+        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Мої тренери</h1>
         <Link href="/find" className="text-sm font-medium text-emerald-600 hover:underline">
           Знайти ще тренера →
         </Link>

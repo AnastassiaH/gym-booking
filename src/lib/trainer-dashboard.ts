@@ -40,7 +40,7 @@ export async function requireTrainerAccess(slug: string) {
   if (!trainer) notFound();
 
   const isOwner = trainer.userId === session.user.id;
-  if (!isOwner && !isAdmin(session.user.role)) redirect("/");
+  if (!isOwner && !isAdmin(session.user)) redirect("/");
 
   return { session, trainer, isOwner };
 }

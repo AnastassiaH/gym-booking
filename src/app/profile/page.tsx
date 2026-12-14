@@ -52,7 +52,7 @@ export default function ProfilePage(props: PageProps<"/profile">) {
     <>
       <BackLink>Назад</BackLink>
       <main className="mx-auto w-full max-w-xl px-6 pt-6 pb-12">
-        <h1 className="mb-8 font-display font-display text-2xl font-bold tracking-tight tracking-tight sm:text-3xl">Профіль</h1>
+        <h1 className="mb-8 font-display text-2xl font-bold tracking-tight sm:text-3xl">Профіль</h1>
         <Suspense fallback={<p className="text-zinc-500">Завантаження…</p>}>
           <Profile searchParams={props.searchParams} />
         </Suspense>

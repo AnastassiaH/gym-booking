@@ -51,8 +51,6 @@ export async function SiteHeader() {
 
           {user && (
             <>
-              {/* Головна — лише для адмінів; решта після входу одразу потрапляє у свій кабінет */}
-              {isAdmin(user.role) && <NavLink href="/">Головна</NavLink>}
               {user.role === "client" && (
                 <>
                   <NavLink href="/my">Мої тренування</NavLink>
@@ -66,6 +64,12 @@ export async function SiteHeader() {
                 </>
               )}
               {user.role === "trainer" && !trainerSlug && <NavLink href="/onboarding">Анкета тренера</NavLink>}
+              {/* Адмін — це додаткові права: поруч зі своїм кабінетом є перехід в адмін-панель */}
+              {isAdmin(user) && (
+                <span className="ml-1 border-l border-zinc-200 pl-2 dark:border-zinc-800">
+                  <NavLink href="/admin">Адмін-панель</NavLink>
+                </span>
+              )}
               {/* Блок користувача відділений рискою: аватар з іменем (веде в профіль) і кнопка виходу */}
               <div className="ml-2 flex items-center gap-3 border-l border-zinc-200 pl-4 dark:border-zinc-800">
                 <Link

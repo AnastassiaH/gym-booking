@@ -26,6 +26,12 @@ const createdAt = () =>
 export const USER_ROLES = ["super_admin", "admin", "trainer", "client"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
+// Права адміна — окремо від ролі: клієнт чи тренер може бути ще й адміном.
+// null — звичайний користувач. Ролі admin/super_admin у колонці role застарілі
+// (expand-contract): scripts/migrate-admin-role.ts переносить їх сюди.
+export const ADMIN_ROLES = ["admin", "super_admin"] as const;
+export type AdminRole = (typeof ADMIN_ROLES)[number];
+
 // Таблиця "user" — спільна для всіх ролей. Її структура сумісна з
 // бібліотекою Better Auth: вона читає й записує цю таблицю сама.
 export const users = pgTable("user", {
@@ -36,6 +42,7 @@ export const users = pgTable("user", {
   image: text("image"),
   phone: text("phone"),
   role: text("role").$type<UserRole>().notNull().default("client"),
+  adminRole: text("admin_role").$type<AdminRole>(),
   banned: boolean("banned").notNull().default(false),
   banReason: text("ban_reason"),
   banExpires: timestamp("ban_expires", { withTimezone: true }),

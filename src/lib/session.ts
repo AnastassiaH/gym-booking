@@ -2,6 +2,9 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { UserRole } from "@/db/schema";
 import { auth } from "./auth";
+import { isAdmin } from "./session-utils";
+
+export { adminLevel, isAdmin } from "./session-utils";
 
 // Поточна сесія або null. headers() — це runtime API, тому компоненти,
 // які викликають цю функцію, мають бути всередині <Suspense>.
@@ -23,6 +26,9 @@ export async function requireRole(...roles: UserRole[]) {
   return session;
 }
 
-export function isAdmin(role: string) {
-  return role === "admin" || role === "super_admin";
+// Для адмін-панелі: інших повертаємо на головну
+export async function requireAdmin() {
+  const session = await requireSession();
+  if (!isAdmin(session.user)) redirect("/");
+  return session;
 }

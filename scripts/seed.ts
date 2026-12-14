@@ -29,7 +29,7 @@ async function main() {
     .insert(s.users)
     .values([
       // emailVerified: це справжня пошта власниці, тож до неї можна прив'язати вхід через Google
-      { id: id(), name: "Анастасія Гурська", email: "nastyagurska@gmail.com", role: "super_admin", emailVerified: true },
+      { id: id(), name: "Анастасія Гурська", email: "nastyagurska@gmail.com", role: "client", adminRole: "super_admin", emailVerified: true },
       { id: id(), name: "Олена Коваль", email: "olena@example.com", role: "trainer" },
       { id: id(), name: "Андрій Мельник", email: "andrii@example.com", role: "trainer" },
       { id: id(), name: "Марія Шевченко", email: "maria@example.com", phone: "+380501112233" },

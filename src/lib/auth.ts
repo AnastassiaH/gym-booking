@@ -3,6 +3,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { after } from "next/server";
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, sessions, users, verifications } from "@/db/schema";
 import { isDemoEmail } from "./demo";
@@ -104,6 +105,8 @@ export const auth = betterAuth({
       // Усі нові користувачі стають клієнтами; тренера чи адміна
       // призначає лише сервер.
       role: { type: "string", input: false, defaultValue: "client" },
+      // Права адміна (null / "admin" / "super_admin"). input: false — видає лише сервер
+      adminRole: { type: "string", input: false, required: false },
       phone: { type: "string", required: false },
     },
   },
@@ -111,6 +114,19 @@ export const auth = betterAuth({
   session: {
     expiresIn: 60 * 60 * 24 * 7, // сесія живе 7 днів
     updateAge: 60 * 60 * 24, // і продовжується раз на добу, якщо користувач активний
+  },
+
+  // Заблоковані користувачі не можуть увійти жодним способом (пароль, Google):
+  // перевіряємо перед створенням будь-якої сесії
+  databaseHooks: {
+    session: {
+      create: {
+        before: async (session) => {
+          const [user] = await db.select({ banned: users.banned }).from(users).where(eq(users.id, session.userId));
+          if (user?.banned) throw new APIError("FORBIDDEN", { message: "Акаунт заблоковано. Зверніться до адміністратора." });
+        },
+      },
+    },
   },
 
   // Демо-акаунт спільний для всіх відвідувачів: блокуємо все, що змінює доступ до нього

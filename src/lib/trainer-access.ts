@@ -11,6 +11,6 @@ export async function findEditableTrainer(slug: string) {
   if (!session) return null;
   const [trainer] = await db.select().from(trainerProfiles).where(eq(trainerProfiles.slug, slug));
   if (!trainer) return null;
-  if (trainer.userId !== session.user.id && !isAdmin(session.user.role)) return null;
+  if (trainer.userId !== session.user.id && !isAdmin(session.user)) return null;
   return trainer;
 }
