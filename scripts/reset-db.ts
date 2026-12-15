@@ -5,6 +5,9 @@ import { config } from "dotenv";
 config({ path: ".env.local" });
 
 async function main() {
+  const { assertDevDatabase } = await import("./lib/guard");
+  assertDevDatabase("db:reset");
+
   const { db } = await import("../src/db");
   const { sql } = await import("drizzle-orm");
 
@@ -23,7 +26,7 @@ async function main() {
     END $$;
   `);
 
-  console.log("🧹 Базу очищено. Тепер запустіть: npm run db:push && npm run db:seed");
+  console.log("🧹 Базу очищено. Тепер запустіть: npm run db:migrate && npm run db:seed");
 }
 
 main().catch((error) => {

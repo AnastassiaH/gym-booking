@@ -39,3 +39,18 @@ jobs:
 
       - name: Unit tests
         run: npm test
+
+      # Схема (schema.ts) і міграції (drizzle/) мають збігатися. Якщо хтось змінив схему,
+      # але забув npm run db:generate, — generate створить новий файл, і крок впаде.
+      # До бази не підключається: адреса фіктивна, Drizzle порівнює схему зі знімками в drizzle/meta.
+      - name: Міграції узгоджені зі схемою
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost/ci
+        run: |
+          npx drizzle-kit check
+          npx drizzle-kit generate --name ci-check
+          if [ -n "$(git status --porcelain drizzle)" ]; then
+            echo "::error::Схема змінилась, а міграції немає. Запустіть npm run db:generate і закомітьте папку drizzle/."
+            git status --porcelain drizzle
+            exit 1
+          fi
