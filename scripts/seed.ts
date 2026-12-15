@@ -4,6 +4,9 @@ import { config } from "dotenv";
 config({ path: ".env.local" });
 
 async function main() {
+  const { assertDevDatabase } = await import("./lib/guard");
+  assertDevDatabase("db:seed");
+
   const { db } = await import("../src/db");
   const s = await import("../src/db/schema");
   const { hashPassword } = await import("better-auth/crypto");

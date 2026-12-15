@@ -101,11 +101,11 @@ This project is built together with an AI coding agent (Claude). The goal is to 
 # 1. Install dependencies
 npm install
 
-# 2. Add your database connection string
-cp .env.example .env.local   # then paste DATABASE_URL from Neon
+# 2. Add your database connection string (a Neon *dev* branch, never production)
+cp .env.example .env.local   # then paste DATABASE_URL and keep DATABASE_ENV=development
 
 # 3. Create tables and add test data
-npm run db:push
+npm run db:migrate
 npm run db:seed
 
 # 4. Start the dev server
@@ -118,7 +118,8 @@ npm run dev                  # http://localhost:3000
 |---|---|
 | `npm run dev` | Start the dev server |
 | `npm run lint` / `npm run typecheck` | Code quality checks |
-| `npm run db:push` | Apply the schema to the database |
+| `npm run db:generate -- --name x` | Create a migration from schema changes |
+| `npm run db:migrate` | Apply pending migrations (also runs on every Vercel deploy) |
 | `npm run db:seed` | Fill the database with test data |
 | `npm run db:studio` | Browse the database in Drizzle Studio |
 | `npm run db:reset` | Drop all tables (development only) |
@@ -146,3 +147,7 @@ npm run test:e2e:ui               # інтерактивний режим з п�
 
 ### Адмін-панель
 Статистика (користувачі, тренери, тренування за місяць), список тренерів, пошук користувачів з фільтром за роллю, блокування (з причиною) і видача прав адміна супер-адміном.
+
+### Бази даних і міграції
+Дві бази (гілки Neon): `dev` для розробки й `main` для проду. Зміни схеми — через міграції Drizzle в `drizzle/`, які Vercel застосовує під час деплою. Детально й покроково: [docs/database.md](docs/database.md).
+

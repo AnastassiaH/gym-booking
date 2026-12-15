@@ -119,7 +119,7 @@
 ## Команди
 - `npm run dev` — локальний запуск
 - `npm test` — unit-тести (Vitest), `npm run test:watch` — у режимі спостереження
-- `npm run db:push` — застосувати схему до бази + обмеження, яких Drizzle не вміє (`scripts/db-constraints.ts`)
+- `npm run db:generate -- --name x` — створити міграцію зі змін у schema.ts; `npm run db:migrate` — застосувати нові міграції
 - `npm run db:seed` — заповнити базу тестовими даними
 - `npm run db:studio` — переглянути базу в браузері
 - `npm run db:reset` — видалити всі таблиці (лише для розробки!)
@@ -155,3 +155,11 @@
 - Права адміна — окрема колонка `users.admin_role` (null / admin / super_admin), роль (client/trainer) не змінюється: адмін зберігає свій кабінет і має ще «Адмін-панель» у шапці. Видає й забирає права лише супер-адмін (`canSetAdmin`).
 - `adminLevel()` / `isAdmin()` — `lib/session-utils.ts`. Ролі admin/super_admin у колонці role прибрано (expand → migrate → contract завершено).
 - Технічні акаунти (`.invalid`: офлайн-клієнти, демо) у статистиці й списках не показуються.
+
+## Бази й міграції (див. docs/database.md)
+- Локально й у Preview — гілка Neon `dev`, у Production — `main`. Прод-адреса лише у Vercel.
+- Схема змінюється ЛИШЕ міграціями: `schema.ts` → `npm run db:generate -- --name ...` → перевірити SQL → `npm run db:migrate`. `db:push` прибрано.
+- Деплой: `vercel-build` = `scripts/migrate.ts` + `next build`. CI падає, якщо схема змінена без міграції.
+- `db:seed` / `db:reset` вимагають `DATABASE_ENV=development` (scripts/lib/guard.ts).
+- Нестандартні обмеження (exclusion constraint) — custom-міграції (`drizzle/0001_booking_no_overlap.sql`).
+
