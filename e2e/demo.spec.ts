@@ -31,7 +31,9 @@ test.describe("Демо-кабінет тренера", () => {
     await expect(page.getByRole("heading", { level: 1, name: /Марко Савчук/ })).toBeVisible();
     await page.getByRole("link", { name: /^Пакети/ }).click();
     // Марко повідомив про оплату — тренер бачить статус і кнопку підтвердження
-    await expect(page.getByText("Очікує підтвердження")).toBeVisible();
+    // filter({ visible: true }): попередня вкладка («Огляд») лишається в DOM прихованою (React <Activity>),
+    // і в ній теж є цей значок. getByRole приховані елементи пропускає сам, getByText — ні.
+    await expect(page.getByText("Очікує підтвердження").filter({ visible: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Підтвердити оплату" })).toBeVisible();
   });
 
