@@ -152,7 +152,12 @@ async function resetDemo() {
 
 // Свіжий демо-кабінет: скидаємо не частіше ніж раз на 30 хвилин,
 // щоб відвідувачі, які зайшли майже одночасно, не "викидали" один одного.
-export async function prepareDemo() {
+// force — перестворити одразу (наприклад, якщо пароль не підійшов, бо демо створив сервер з іншим секретом)
+export async function prepareDemo({ force = false } = {}) {
+  if (force) {
+    await resetDemo();
+    return { email: DEMO_TRAINER_EMAIL, password: demoPassword() };
+  }
   const freshSince = new Date(Date.now() - RESET_AFTER_MINUTES * 60_000);
   const [fresh] = await db
     .select({ id: users.id })
