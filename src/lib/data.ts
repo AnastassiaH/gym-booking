@@ -184,6 +184,12 @@ export async function getBookingForReschedule(bookingId: string, clientId: strin
 }
 
 // Чи є в користувача пароль (акаунт "credential"), чи він входить лише через Google
+// Чи підключив користувач Telegram (для профілю)
+export async function getTelegramChatId(userId: string) {
+  const [row] = await db.select({ chatId: users.telegramChatId }).from(users).where(eq(users.id, userId));
+  return row?.chatId ?? null;
+}
+
 export async function hasPasswordAccount(userId: string) {
   const [row] = await db
     .select({ id: accounts.id })

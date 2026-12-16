@@ -44,6 +44,12 @@ export const users = pgTable("user", {
   banned: boolean("banned").notNull().default(false),
   banReason: text("ban_reason"),
   banExpires: timestamp("ban_expires", { withTimezone: true }),
+  // Telegram: chat_id з'являється, коли людина натиснула Start у нашому боті за посиланням з профілю.
+  // Бот може писати лише тим, хто сам почав з ним чат, — тому ні нік, ні телефон не потрібні.
+  telegramChatId: text("telegram_chat_id").unique(),
+  // Одноразовий код для посилання t.me/<бот>?start=<код> і час, до якого він дійсний
+  telegramLinkCode: text("telegram_link_code").unique(),
+  telegramLinkExpiresAt: timestamp("telegram_link_expires_at", { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -240,6 +246,8 @@ export const bookings = pgTable(
     endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
     // Скасування не списується з пакета (ми лояльні 🙂)
     status: bookingStatus("status").notNull().default("booked"),
+    // Коли клієнту надіслали нагадування в Telegram (щоб не надіслати двічі)
+    reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [

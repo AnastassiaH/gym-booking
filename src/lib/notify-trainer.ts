@@ -6,11 +6,12 @@ import { db } from "@/db";
 import { trainerProfiles, users, type TrainerProfile } from "@/db/schema";
 import { buttonEmail, escapeHtml, sendEmail } from "./email";
 import { getSiteUrl } from "./site-url";
+import { sendTelegramMessage } from "./telegram";
 import { dateKeyInTimezone, formatDateTime } from "./time";
 
 export async function notifyTrainer(trainer: TrainerProfile, subject: string, intro: string, weekOf: Date) {
   const [owner] = await db
-    .select({ name: users.name, email: users.email })
+    .select({ name: users.name, email: users.email, telegramChatId: users.telegramChatId })
     .from(trainerProfiles)
     .innerJoin(users, eq(users.id, trainerProfiles.userId))
     .where(eq(trainerProfiles.id, trainer.id));
@@ -18,13 +19,17 @@ export async function notifyTrainer(trainer: TrainerProfile, subject: string, in
 
   // Посилання одразу на тиждень із цим тренуванням. headers() — лише до after()
   const url = `${await getSiteUrl()}/dashboard/${trainer.slug}?week=${dateKeyInTimezone(weekOf, trainer.timezone)}`;
-  after(() =>
-    sendEmail({
+  after(async () => {
+    await sendEmail({
       to: owner.email,
       subject,
       ...buttonEmail({ name: owner.name, intro, button: "Відкрити розклад", url, outro: "Gym Booking" }),
-    }),
-  );
+    });
+    // intro уже з екранованими даними й тегами <b> — Telegram розуміє такий HTML
+    if (owner.telegramChatId) await sendTelegramMessage(owner.telegramChatId, `${intro}
+
+<a href="${url}">Відкрити розклад</a>`);
+  });
 }
 
 // Готові тексти, щоб формулювання були однакові

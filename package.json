@@ -19,7 +19,8 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "db:baseline": "tsx scripts/baseline-migrations.ts",
-    "db:check": "drizzle-kit check"
+    "db:check": "drizzle-kit check",
+    "telegram:webhook": "tsx scripts/telegram-set-webhook.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
