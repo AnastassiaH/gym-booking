@@ -84,7 +84,7 @@ async function Schedule({ params, searchParams }: PageProps<"/dashboard/[slug]">
     <>
       {moved && (
         <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
-          Тренування перенесено ✅ Клієнт отримає лист.
+          Тренування перенесено ✅ Клієнта повідомимо.
         </p>
       )}
       {pendingPayments.length > 0 && (

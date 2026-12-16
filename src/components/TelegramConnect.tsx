@@ -42,7 +42,7 @@ export function TelegramConnect({ connected, available }: { connected: boolean; 
   return (
     <div className="space-y-3">
       <p className="text-sm text-zinc-600 dark:text-zinc-300">
-        Нагадування за день до тренування, а тренерам — сповіщення про нові записи, перенесення й скасування.
+        Нагадування за день до тренування та сповіщення про записи, перенесення й скасування.
       </p>
       <form action={connectTelegram}>
         <Submit variant="primary" pendingText="Відкриваємо Telegram…">

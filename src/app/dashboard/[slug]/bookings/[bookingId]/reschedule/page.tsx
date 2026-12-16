@@ -21,7 +21,7 @@ async function Reschedule({ params }: { params: Params }) {
       <p className="mt-2 mb-8 text-zinc-500">
         {data.clientName} · зараз:{" "}
         <b className="text-zinc-900 dark:text-zinc-100">{formatDateTime(data.booking.startsAt, trainer.timezone)}</b>.
-        Оберіть новий час — клієнт отримає лист.
+        Оберіть новий час — клієнта повідомимо.
       </p>
       {/* Серверну дію можна передати в клієнтський компонент як пропс */}
       <SlotPicker
