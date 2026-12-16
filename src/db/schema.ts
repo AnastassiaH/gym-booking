@@ -253,8 +253,5 @@ export const bookings = pgTable(
   ],
 );
 
-export type User = typeof users.$inferSelect;
 export type TrainerProfile = typeof trainerProfiles.$inferSelect;
-export type Package = typeof packages.$inferSelect;
-export type TimeOff = typeof timeOff.$inferSelect;
 export type Booking = typeof bookings.$inferSelect;

@@ -11,10 +11,6 @@ function errorCode(error: unknown) {
   return e?.code ?? e?.cause?.code;
 }
 
-export function isUniqueViolation(error: unknown) {
-  return errorCode(error) === UNIQUE_VIOLATION;
-}
-
 // Час уже зайнятий: або той самий початок (унікальний індекс), або перетин (exclusion constraint)
 export function isSlotTakenError(error: unknown) {
   const code = errorCode(error);
