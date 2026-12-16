@@ -3,14 +3,21 @@ import { AccountSecurity } from "@/components/AccountSecurity";
 import { AvatarUploader } from "@/components/AvatarUploader";
 import { BackLink } from "@/components/BackLink";
 import { ProfileForm } from "@/components/ProfileForm";
-import { hasPasswordAccount } from "@/lib/data";
+import { TelegramConnect } from "@/components/TelegramConnect";
+import { getTelegramChatId, hasPasswordAccount } from "@/lib/data";
+import { isDemoEmail } from "@/lib/demo";
+import { isTelegramConfigured } from "@/lib/telegram";
 import { ROLE_LABELS } from "@/lib/roles";
 import { requireSession } from "@/lib/session";
 
 // Профіль: фото, ім'я, телефон. Доступний будь-кому, хто увійшов.
 async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["searchParams"] }) {
   const { user } = await requireSession();
-  const [hasPassword, { verified }] = await Promise.all([hasPasswordAccount(user.id), searchParams]);
+  const [hasPassword, telegramChatId, { verified }] = await Promise.all([
+    hasPasswordAccount(user.id),
+    getTelegramChatId(user.id),
+    searchParams,
+  ]);
 
   return (
     <div className="space-y-6">
@@ -26,6 +33,13 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["
 
       <Card title="Особисті дані">
         <ProfileForm name={user.name} phone={user.phone ?? null} />
+      </Card>
+
+      <Card title="Сповіщення в Telegram">
+        <TelegramConnect
+          connected={Boolean(telegramChatId)}
+          available={isTelegramConfigured() && !isDemoEmail(user.email)}
+        />
       </Card>
 
       <Card title="Акаунт і безпека">
