@@ -146,7 +146,7 @@
 - `lib/notify-trainer.ts`: notifyTrainer + тексти `trainerEmails` (booked / cancelled / moved). Викликаються з bookSlot, cancelBooking, rescheduleBooking; лист надсилається через after(), посилання веде на тиждень із тренуванням.
 
 ## E2E
-- Playwright: `e2e/*.spec.ts`, конфіг `playwright.config.ts` (webServer = npm run dev, workers: 1 — демо-акаунт спільний). Тести не створюють реальних даних. У CI поки не запускаються (потрібен доступ до бази).
+- Playwright: `e2e/*.spec.ts`, конфіг `playwright.config.ts` (webServer = npm run dev, workers: 1 — демо-акаунт спільний). Тести не створюють реальних даних. У CI запускаються окремим job `e2e` (зібраний сайт + `npm run start`, база — гілка dev через секрет E2E_DATABASE_URL, свій E2E_AUTH_SECRET).
 
 ## Адмін-панель
 - `/admin` (вкладки «Огляд», «Користувачі»), доступ — `requireAdmin` (admin, super_admin). Після входу адмін потрапляє сюди (`getHomePath`).
@@ -162,4 +162,5 @@
 - Деплой: `vercel-build` = `scripts/migrate.ts` + `next build`. CI падає, якщо схема змінена без міграції.
 - `db:seed` / `db:reset` вимагають `DATABASE_ENV=development` (scripts/lib/guard.ts).
 - Нестандартні обмеження (exclusion constraint) — custom-міграції (`drizzle/0001_booking_no_overlap.sql`).
+- Демо: якщо вхід не вдався (демо створено з іншим BETTER_AUTH_SECRET), `startDemo` перестворює демо (`prepareDemo({ force: true })`) і входить знову.
 
