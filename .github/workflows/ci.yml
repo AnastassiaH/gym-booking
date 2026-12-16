@@ -59,7 +59,9 @@ jobs:
   # і проганяємо Playwright у справжньому браузері (Chromium).
   e2e:
     name: E2E tests (Playwright)
-    runs-on: ubuntu-latest
+    # Фіксована версія, а не ubuntu-latest: Playwright ставить системні пакети браузера через apt,
+    # і в новому образі (26.04) сторонній репозиторій Microsoft відповідав 403 — встановлення падало
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     # Секретів немає у PR з чужих форків — там E2E пропускаємо
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
