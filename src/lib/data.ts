@@ -6,23 +6,6 @@ import { getClientDuration, getTrainerFreeSlots } from "./availability";
 import { canSelfBook } from "./self-booking";
 import { todayInTimezone } from "./time";
 
-// Список тренерів для головної сторінки
-export async function getTrainers() {
-  // Дані мають бути свіжими на кожен запит, тому не дозволяємо Next.js
-  // виконати запит під час збірки (prerender)
-  await connection();
-
-  return db
-    .select({
-      slug: trainerProfiles.slug,
-      name: users.name,
-      specialization: trainerProfiles.specialization,
-    })
-    .from(trainerProfiles)
-    .innerJoin(users, eq(users.id, trainerProfiles.userId))
-    .orderBy(asc(users.name));
-}
-
 // Каталог «Знайти тренера»: лише тренери, які самі дозволили себе показувати.
 // query шукає за іменем або спеціалізацією без урахування регістру (ILIKE).
 export async function getPublicTrainers(query = "") {
