@@ -34,10 +34,12 @@ async function findTrainerUpcomingBooking(trainer: TrainerProfile, bookingId: st
   return row ?? null;
 }
 
-// Лист і Telegram клієнту про зміну, яку зробив тренер. Надсилаємо після відповіді (after), щоб не чекати
+// Telegram (або лист, якщо Telegram недоступний) клієнту про зміну, яку зробив тренер. Надсилаємо після відповіді (after), щоб не чекати
 async function notifyClient(to: { name: string; email: string; chatId: string | null }, subject: string, intro: string) {
   const myUrl = `${await getSiteUrl()}/my`; // headers() можна читати лише до after()
   after(async () => {
+    // Спершу Telegram. Лист — лише якщо бот не підключений або повідомлення не дійшло
+    if (to.chatId && (await sendTelegramMessage(to.chatId, `${intro}\n\n<a href="${myUrl}">Мої тренування</a>`))) return;
     await sendEmail({
       to: to.email,
       subject,
@@ -49,7 +51,6 @@ async function notifyClient(to: { name: string; email: string; chatId: string | 
         outro: "Якщо маєте запитання — напишіть своєму тренеру.",
       }),
     });
-    if (to.chatId) await sendTelegramMessage(to.chatId, `${intro}\n\n<a href="${myUrl}">Мої тренування</a>`);
   });
 }
 
@@ -182,7 +183,7 @@ export async function trainerBookForClient(_prev: BookingState, formData: FormDa
     throw error;
   }
 
-  // Клієнт з акаунтом отримає лист і Telegram; клієнту без акаунта sendEmail нічого не шле
+  // Клієнт з акаунтом отримає Telegram або лист; клієнту без акаунта sendEmail нічого не шле
   await notifyClient(
     client,
     "Вас записано на тренування — Gym Booking",
