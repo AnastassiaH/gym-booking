@@ -12,6 +12,7 @@ import { getClientDuration, isSlotAvailable } from "@/lib/availability";
 import { isSlotTakenError } from "@/lib/db-errors";
 import { buttonEmail, escapeHtml, sendEmail } from "@/lib/email";
 import { getSiteUrl } from "@/lib/site-url";
+import { sendTelegramMessage } from "@/lib/telegram";
 import { findActivePackageId } from "@/lib/packages";
 import { formatDateTime, todayInTimezone } from "@/lib/time";
 import { findEditableTrainer } from "@/lib/trainer-access";
@@ -19,7 +20,7 @@ import { findEditableTrainer } from "@/lib/trainer-access";
 // Майбутній активний запис САМЕ цього тренера (разом з контактами клієнта для листа)
 async function findTrainerUpcomingBooking(trainer: TrainerProfile, bookingId: string) {
   const [row] = await db
-    .select({ booking: bookings, clientName: users.name, clientEmail: users.email })
+    .select({ booking: bookings, clientName: users.name, clientEmail: users.email, clientChatId: users.telegramChatId })
     .from(bookings)
     .innerJoin(users, eq(users.id, bookings.clientId))
     .where(
@@ -33,11 +34,13 @@ async function findTrainerUpcomingBooking(trainer: TrainerProfile, bookingId: st
   return row ?? null;
 }
 
-// Лист клієнту про зміну, яку зробив тренер. Надсилаємо після відповіді (after), щоб не чекати на пошту
-async function notifyClient(to: { name: string; email: string }, subject: string, intro: string) {
+// Telegram (або лист, якщо Telegram недоступний) клієнту про зміну, яку зробив тренер. Надсилаємо після відповіді (after), щоб не чекати
+async function notifyClient(to: { name: string; email: string; chatId: string | null }, subject: string, intro: string) {
   const myUrl = `${await getSiteUrl()}/my`; // headers() можна читати лише до after()
-  after(() =>
-    sendEmail({
+  after(async () => {
+    // Спершу Telegram. Лист — лише якщо бот не підключений або повідомлення не дійшло
+    if (to.chatId && (await sendTelegramMessage(to.chatId, `${intro}\n\n<a href="${myUrl}">Мої тренування</a>`))) return;
+    await sendEmail({
       to: to.email,
       subject,
       ...buttonEmail({
@@ -47,8 +50,8 @@ async function notifyClient(to: { name: string; email: string }, subject: string
         url: myUrl,
         outro: "Якщо маєте запитання — напишіть своєму тренеру.",
       }),
-    }),
-  );
+    });
+  });
 }
 
 function revalidateBookingPages(slug: string) {
@@ -69,13 +72,13 @@ export async function trainerCancelBooking(_prev: BookingState, formData: FormDa
 
   const when = formatDateTime(row.booking.startsAt, trainer.timezone);
   await notifyClient(
-    { name: row.clientName, email: row.clientEmail },
+    { name: row.clientName, email: row.clientEmail, chatId: row.clientChatId },
     "Тренування скасовано — Gym Booking",
     `Ваш тренер скасував тренування <b>${escapeHtml(when)}</b>. З пакета воно не списується — можна записатися на інший час.`,
   );
 
   revalidateBookingPages(slug);
-  return { status: "success", message: "Тренування скасовано, клієнт отримає лист" };
+  return { status: "success", message: "Тренування скасовано, клієнта повідомимо" };
 }
 
 // Тренер переносить тренування клієнта на інший вільний час (тривалість зберігається)
@@ -99,7 +102,7 @@ export async function trainerRescheduleBooking(_prev: BookingState, formData: Fo
   try {
     await db
       .update(bookings)
-      .set({ startsAt, endsAt: new Date(startsAt.getTime() + durationMs) })
+      .set({ startsAt, endsAt: new Date(startsAt.getTime() + durationMs), reminderSentAt: null })
       .where(eq(bookings.id, row.booking.id));
   } catch (error) {
     if (isSlotTakenError(error)) return { status: "error", message: "Цей час щойно зайняли. Оберіть інший" };
@@ -109,7 +112,7 @@ export async function trainerRescheduleBooking(_prev: BookingState, formData: Fo
   const from = formatDateTime(row.booking.startsAt, trainer.timezone);
   const to = formatDateTime(startsAt, trainer.timezone);
   await notifyClient(
-    { name: row.clientName, email: row.clientEmail },
+    { name: row.clientName, email: row.clientEmail, chatId: row.clientChatId },
     "Тренування перенесено — Gym Booking",
     `Ваш тренер переніс тренування з <b>${escapeHtml(from)}</b> на <b>${escapeHtml(to)}</b>.`,
   );
@@ -152,7 +155,7 @@ export async function trainerBookForClient(_prev: BookingState, formData: FormDa
   // Лише СВІЙ клієнт
   const clientId = String(formData.get("clientId") ?? "");
   const [client] = await db
-    .select({ name: users.name, email: users.email })
+    .select({ name: users.name, email: users.email, chatId: users.telegramChatId })
     .from(trainerClients)
     .innerJoin(users, eq(users.id, trainerClients.clientId))
     .where(and(eq(trainerClients.trainerId, trainer.id), eq(trainerClients.clientId, clientId)));
@@ -180,7 +183,7 @@ export async function trainerBookForClient(_prev: BookingState, formData: FormDa
     throw error;
   }
 
-  // Клієнт з акаунтом отримає лист; клієнту без акаунта sendEmail нічого не шле
+  // Клієнт з акаунтом отримає Telegram або лист; клієнту без акаунта sendEmail нічого не шле
   await notifyClient(
     client,
     "Вас записано на тренування — Gym Booking",

@@ -168,5 +168,6 @@
 ## Telegram-бот
 - Прив'язка: профіль → `connectTelegram` (одноразовий код у `users.telegram_link_code`, 15 хв) → `t.me/<бот>?start=<код>` → webhook `/api/telegram/webhook` (перевіряє заголовок-секрет) → `telegram-commands.ts` зберігає `telegram_chat_id`. `/stop` — відв'язати.
 - Нагадування: Vercel Cron (`vercel.json`, щодня 15:00 UTC) → `/api/cron/reminders` (Bearer CRON_SECRET) → завтрашні тренування, `bookings.reminder_sent_at` проти дублів.
-- Тренеру: `notifyTrainer` надсилає і лист, і повідомлення в Telegram (якщо підключено).
+- Тренеру (дії клієнта): `notifyTrainer` — лист і Telegram. Клієнту (дії тренера): `notifyClient` у `trainer-bookings.ts` — Telegram, а лист лише якщо бот не підключений або надсилання не вдалося. Автор дії сповіщення не отримує.
+- Перенесення скидає `reminderSentAt`, щоб нагадування прийшло про новий час.
 - Env: TELEGRAM_BOT_TOKEN, TELEGRAM_BOT_USERNAME, TELEGRAM_WEBHOOK_SECRET, CRON_SECRET. Webhook реєструє `npm run telegram:webhook -- https://<домен>`.

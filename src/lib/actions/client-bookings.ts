@@ -79,7 +79,7 @@ export async function rescheduleBooking(_prev: BookingState, formData: FormData)
   try {
     await db
       .update(bookings)
-      .set({ startsAt, endsAt: new Date(startsAt.getTime() + durationMs) })
+      .set({ startsAt, endsAt: new Date(startsAt.getTime() + durationMs), reminderSentAt: null })
       .where(eq(bookings.id, booking.id));
   } catch (error) {
     if (isSlotTakenError(error)) {
