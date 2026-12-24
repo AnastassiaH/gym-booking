@@ -18,8 +18,16 @@ const unbounded = Unbounded({
 });
 
 export const metadata: Metadata = {
-  title: "Gym Booking",
-  description: "Онлайн-запис на тренування",
+  title: 'Gym Booking',
+  description: 'Booking app for personal trainers',
+  openGraph: {
+    title: 'Gym Booking',
+    description: 'Booking app for personal trainers: calendar, client self-booking, packages and admin panel.',
+    url: 'https://gym-booking-eight.vercel.app',
+    siteName: 'Gym Booking',
+    images: [{ url: '/og.png', width: 1200, height: 630 }],
+    type: 'website',
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
